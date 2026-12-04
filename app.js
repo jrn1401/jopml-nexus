@@ -13,7 +13,7 @@ const ROUTES = [
   [/^\/servers$/, "servers"], [/^\/servers\/([\w-]+)$/, "server"], [/^\/ai$/, "ai"],
   [/^\/events$/, "events"], [/^\/events\/([\w-]+)$/, "event"], [/^\/jopml$/, "jopml"],
   [/^\/files$/, "files"], [/^\/activity$/, "activity"], [/^\/settings$/, "settings"], [/^\/system$/, "system"], [/^\/shares$/, "shares"], [/^\/web(?:\/([0-9a-f-]{36}))?$/, "web"],
-  [/^\/(impressum|datenschutz|nutzung|agb|inhalte|ki|cookies|barrierefreiheit|veranstalter|sicherheit|melden)$/, "legal"], [/^\/connections$/, "connections"], [/^\/hosting$/, "hosting"],
+  [/^\/(impressum|datenschutz|nutzung|agb|inhalte|ki|cookies|barrierefreiheit|veranstalter|sicherheit|melden)$/, "legal"], [/^\/connections$/, "connections"], [/^\/betrieb$/, "betrieb"], [/^\/hosting$/, "hosting"],
   [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"],
 ];
 const NAV_GROUPS = [
@@ -21,7 +21,7 @@ const NAV_GROUPS = [
   ["Planung", [["#/tasks", "check", "Aufgaben"], ["#/schule", "book", "Schule"], ["#/events", "calendar", "Events"], ["#/projects", "folder", "Projekte"], ["#/files", "file", "Dateien"], ["#/shares", "users", "Teilen & Team"]]],
   ["Online", [["#/web", "globe", "Websites"], ["#/links", "link", "Marketing-Links"], ["#/jopml", "layers", "JOPML"]]],
   ["Geräte", [["#/servers", "server", "Geräte & Server"], ["#/hosting", "rocket", "Hosting"]]],
-  ["System", [["#/users", "users", "Benutzer & Rollen"], ["#/security", "lock", "Sicherheit & Push"], ["#/ai", "sparkles", "KI & Tokens"], ["#/connections", "link", "Verbindungen"], ["#/activity", "activity", "Aktivitäten"], ["#/errors", "alert", "Fehlerzentrale"], ["#/system", "check", "Systemprüfung"], ["#/help", "book", "Handbuch"]]],
+  ["System", [["#/users", "users", "Benutzer & Rollen"], ["#/security", "lock", "Sicherheit & Push"], ["#/ai", "sparkles", "KI & Tokens"], ["#/connections", "link", "Verbindungen"], ["#/betrieb", "server", "Betrieb (Heim-PC)"], ["#/activity", "activity", "Aktivitäten"], ["#/errors", "alert", "Fehlerzentrale"], ["#/system", "check", "Systemprüfung"], ["#/help", "book", "Handbuch"]]],
 ];
 const NAV = NAV_GROUPS.flatMap(([, items]) => items);
 const MOBILE = [["#/", "dashboard", "Start"], ["#/tasks", "check", "Aufgaben"], ["#/events", "calendar", "Events"], ["#/web", "globe", "Websites"], ["#/servers", "server", "Geräte"]];
@@ -235,7 +235,7 @@ function renderShell() {
     poll();
     // Live-Seiten still aktualisieren, solange nichts geöffnet ist
     const cur = location.hash.replace(/^#\/?/, "");
-    if (["", "servers", "jopml"].includes(cur) && !document.querySelector(".overlay, .drawer") && !document.activeElement?.closest?.("input,textarea,select")) route(true);
+    if (["", "servers", "jopml", "betrieb"].includes(cur) && !document.querySelector(".overlay, .drawer") && !document.activeElement?.closest?.("input,textarea,select")) route(true);
   }, CONFIG.pollSeconds * 1000);
   // Zurück im Tab: sofort aktualisieren statt auf den nächsten Takt zu warten
   let lastVis = Date.now();
