@@ -4,6 +4,16 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Nexus-Ausbau (07.12.2026) – kompakt, Module, Design, täglicher Check
+
+- **Kalkulation:** Aufschlüsselung „Ein weiterer Gast mit … bringt“ je Ticketart (Ticket − Gebühr + Bar + Garderobe) und wie viele davon bis zur schwarzen Null fehlen. Gesamtkontingent im Ticket-Shop als eigenes Feld (Kategorien dürfen zusammen mehr sein). Überblick zeigt zuerst „Voraussichtlich“, „Stand jetzt“ heißt jetzt so.
+- **Event-Seite kompakt:** Karten füllen Spalten ohne Lücken, lange Listen scrollen in der Karte, erledigte Einträge eingeklappt, leere Bereiche als eine Leiste „Noch leer“, Beschreibung einklappbar. Abrechnung rechnet mit der Kalkulation.
+- **Täglicher Event-Check** (jeden Morgen 07:13, ohne KI-Kosten): überfällige Aufgaben, offene UNKLAR-Punkte, Kontingent > Plätze, Verkaufstempo, Notfallkontakt. Dazu „Mit KI gründlich prüfen“.
+- **Module:** Jedes Konto wählt, was es nutzt (z. B. „Nur Events“); Rest wird ausgeblendet. Link mit `?nur=events` startet direkt so. Änderbar unter Einstellungen › Funktionen, gespeichert im Konto.
+- **Design:** 3 neue Akzentfarben, Ecken (eckig bis sehr rund), Hintergründe (Leuchten, Aurora, Raster, Sunset).
+- **Event-Assistent:** „Mehr Fragen“ je Schritt (optional, eingeklappt): Line-up, Kontingent, VIP mit Freigetränken, Freikarten, Garderobe, Getränke-Bezug, Security, Sanitäter, Awareness, Umsatzsteuer, Werbebudget/-kanäle – fließen direkt in die Kalkulation.
+- **Fehlerzentrale:** „Alle offenen mit KI prüfen“ (nur Vorschläge, nichts wird automatisch geändert), Link zur Systemprüfung. Eingabefehler (HTTP 400/404/422) zählen nicht mehr als Fehler.
+
 ## Kalkulation 2.0 (07.12.2026) – richtig rechnen, sofort sehen
 
 - **Stand jetzt:** Neues Szenario „nur bereits verkaufte Tickets“. Dazu „noch X Tickets bis zur schwarzen Null“ und was jeder weitere Gast im Schnitt bringt.

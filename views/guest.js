@@ -147,7 +147,7 @@ export function renderShared(p, ctx, reload) {
       p.overview?.details && detailsView(p.overview.details) ? h("section.card", { style: { marginBottom: "16px" } }, h("div.card-head", h("h3.row", icon("info"), "Steckbrief")), h("div.card-body", detailsView(p.overview.details))) : null,
       ev.description ? h("section.card.card-pad", { style: { marginBottom: "16px" } }, md(ev.description)) : null,
       canTick ? h("div.na-note", { style: { marginBottom: "16px" } }, icon("check"), h("div", p.share.permission === "edit" ? "Du arbeitest mit: Aufgaben abhaken und neue Aufgaben, Schichten und Gäste anlegen." : "Du darfst Aufgaben abhaken.")) : null,
-      h("div.grid.g-2", ["task", "schedule", "location", "tech", "guest", "cost", "income"].map(sec)),
+      h("div.masonry", ["task", "schedule", "location", "tech", "guest", "cost", "income"].map(sec)),
       board ? null : teamBlock(ctx, reload));
   }
   if (p.type === "project" || p.type === "site") {

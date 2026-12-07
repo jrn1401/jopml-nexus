@@ -155,25 +155,42 @@ export function helpPage(ask) {
       h("div.row.wrap", { style: { marginTop: "14px", gap: "8px" } }, h("button.btn.ghost", { onclick: () => { local.set("ws:interests", null); local.set("ws:interests-asked", false); location.hash = "#/"; location.reload(); } }, icon("settings"), "Bereiche anpassen"), h("button.btn", { onclick: () => ask("Wie funktioniert mein Bereich? Erkläre mir kurz die wichtigsten Funktionen.") }, icon("bot"), "KI fragen")))));
 }
 
-// ---------- Wofür nutzt du Nexus? (passt Menü und Übersicht an) ----------
-const INTERESTS = [["events", "calendar", "Events & Partys", "Planen, Tickets, Budget, Helfer"], ["tasks", "check", "Aufgaben & Lernen", "To-dos, Schule, Termine"], ["web", "globe", "Websites & Code", "Netlify, GitHub, Vercel, Besucher"]];
-export function interestsCard({ force = false } = {}) {
-  if (!force && (local.get("ws:interests", null) || local.get("ws:interests-asked", false))) return null;
-  const pick = new Set(local.get("ws:interests", null) || []);
-  const save = (list) => { local.set("ws:interests", list); local.set("ws:interests-asked", true); location.reload(); };
+// ---------- Module: Welche Funktionen willst du nutzen? (blendet alles andere aus, jederzeit änderbar) ----------
+export const MODULES = [["events", "calendar", "Events & Tickets", "Planen, Kalkulation, Ticketverkauf live, Abendkasse"], ["tasks", "check", "Aufgaben & Lernen", "To-dos, Schule, Termine"],
+  ["web", "globe", "Websites & Verbindungen", "Netlify, GitHub, Vercel, Besucher, API-Schlüssel"], ["ai", "sparkles", "KI-Studio", "Texte, Plakate, Pläne mit KI"],
+  ["recht", "book", "Recht & Formulare", "Vorlagen, Rechts-Check"], ["shares", "users", "Geteilt", "Was andere mit dir teilen"]];
+export const ROUTE_MODULE = { "#/events": "events", "#/aufgaben": "tasks", "#/websites": "web", "#/verbindungen": "web", "#/studio": "ai", "#/recht": "recht", "#/geteilt": "shares" };
+// null = alles; sonst Liste der gewählten Module. Link mit ?nur=events setzt die Auswahl direkt (z. B. „Nexus nur für Events“).
+export function getModules(meta = {}) {
+  const nur = new URLSearchParams(location.search).get("nur");
+  if (nur) { const l = nur.split(",").filter((k) => MODULES.some((m) => m[0] === k)); if (l.length) { local.set("ws:modules", l); return l; } }
+  const m = Array.isArray(meta.modules) ? meta.modules : local.get("ws:modules", null);
+  return Array.isArray(m) && m.length ? m : null;
+}
+async function saveModules(list) {
+  local.set("ws:modules", list); local.set("ws:interests", list); local.set("ws:interests-asked", true);
+  try { await sb.auth.updateUser({ data: { modules: list } }); } catch { /* bleibt auf diesem Gerät gespeichert */ }
+  location.hash = "#/"; location.reload();
+}
+export function interestsCard({ force = false, current = null } = {}) {
+  if (!force && (current || local.get("ws:modules", null) || local.get("ws:interests-asked", false))) return null;
+  const pick = new Set(current || local.get("ws:modules", null) || []);
+  const choices = h("div.share-choices", MODULES.map(([k, ic, t, d]) => {
+    const b = h("button.share-choice", { type: "button", role: "checkbox", "aria-checked": String(pick.has(k)), class: pick.has(k) ? "on" : "", onclick: () => {
+      pick.has(k) ? pick.delete(k) : pick.add(k); b.classList.toggle("on", pick.has(k)); b.setAttribute("aria-checked", String(pick.has(k)));
+    } }, h("div.li-icon", icon(ic)), h("div.li-main", h("div.li-title", t), h("div.li-sub", d)));
+    return b;
+  }));
   return h("section.card", { style: { marginBottom: "16px" } },
-    h("div.card-head", h("h3", "Wofür willst du Nexus nutzen?")),
+    h("div.card-head", h("h3", force ? "Funktionen (Module)" : "Was willst du mit Nexus machen?")),
     h("div.card-body.stack", { style: { gap: "10px" } },
-      h("p.faint", { style: { margin: 0 } }, "Wähle aus – dann zeigt das Menü nur, was du brauchst. Ändern geht jederzeit unter Hilfe."),
-      h("div.share-choices", INTERESTS.map(([k, ic, t, d]) => {
-        const b = h("button.share-choice", { type: "button", role: "checkbox", "aria-checked": String(pick.has(k)), class: pick.has(k) ? "on" : "", onclick: () => {
-          pick.has(k) ? pick.delete(k) : pick.add(k); b.classList.toggle("on", pick.has(k)); b.setAttribute("aria-checked", String(pick.has(k)));
-        } }, h("div.li-icon", icon(ic)), h("div.li-main", h("div.li-title", t), h("div.li-sub", d)));
-        return b;
-      })),
+      h("p.faint", { style: { margin: 0 } }, "Nur die gewählten Bereiche erscheinen im Menü – der Rest ist ausgeblendet, nicht gelöscht. Ändern geht jederzeit unter Einstellungen › Funktionen."),
+      h("div.row.wrap", { style: { gap: "6px" } }, h("button.chip", { type: "button", onclick: () => saveModules(["events"]) }, icon("calendar"), "Nur Events"),
+        h("button.chip", { type: "button", onclick: () => saveModules(["events", "tasks"]) }, "Events + Aufgaben"), h("button.chip", { type: "button", onclick: () => saveModules(["web"]) }, "Nur Websites")),
+      choices,
       h("div.row", { style: { gap: "8px", justifyContent: "flex-end" } },
-        h("button.btn.ghost", { onclick: () => { local.set("ws:interests", null); local.set("ws:interests-asked", true); location.reload(); } }, "Alles zeigen"),
-        h("button.btn.primary", { onclick: () => (pick.size ? save([...pick]) : toast("Mindestens eins auswählen – oder „Alles zeigen“", "err")) }, "Übernehmen"))));
+        h("button.btn.ghost", { onclick: () => { local.set("ws:modules", null); local.set("ws:interests", null); local.set("ws:interests-asked", true); sb.auth.updateUser({ data: { modules: null } }).catch(() => {}).finally(() => location.reload()); } }, "Alles zeigen"),
+        h("button.btn.primary", { onclick: () => (pick.size ? saveModules([...pick]) : toast("Mindestens eins auswählen – oder „Alles zeigen“", "err")) }, "Übernehmen"))));
 }
 
 // ---------- KI-Befehlszeile: „Sag einfach, was du willst“ ----------

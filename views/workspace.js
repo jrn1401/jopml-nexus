@@ -15,7 +15,7 @@ import { openShareDialog } from "../lib/share.js";
 import { openAiDrawer, memoryDialog } from "../lib/assistant.js";
 import { viewToggle, charts } from "../lib/viewmode.js";
 import { donut, PALETTE } from "../lib/charts.js";
-import { tasksPage, tasksCard, firstSteps, helpPage, interestsCard, aiCommand } from "./wsextra.js";
+import { tasksPage, tasksCard, firstSteps, helpPage, interestsCard, aiCommand, getModules, ROUTE_MODULE } from "./wsextra.js";
 import { eventsPage, eventPage, aiPlan } from "./wsevents.js";
 import { eventPanel, pickEvents } from "../lib/evpanel.js";
 import { projectPage, importDialog } from "./wsproject.js";
@@ -34,7 +34,9 @@ export async function renderWorkspace(root, who) {
   const body = h("main.content", { id: "content", tabindex: -1 });
   // Vom Admin gesteuert: Funktionsschalter und Ankündigung (fehlt die Funktion noch, gilt: alles an)
   const pub = await rpc("cc_public_config").catch(() => null);
-  const feat = (k) => pub?.features?.[k] !== false;
+  const mods = guest ? null : getModules(meta);
+  const FMOD = { events: "events", tasks: "tasks", websites: "web", connections: "web", shares: "shares" };
+  const feat = (k) => pub?.features?.[k] !== false && (!mods || !FMOD[k] || mods.includes(FMOD[k]));
   const ann = pub?.announcement;
   const annKey = ann ? `ws:ann:${ann.at || ann.text}` : null;
   const banner = h("div", { role: "status" },
@@ -43,11 +45,11 @@ export async function renderWorkspace(root, who) {
     ann && !local.get(annKey, false) ? h(`div.banner${ann.level === "warn" ? ".warn" : ann.level === "ok" ? ".ok" : ""}`, { style: { margin: "0 0 12px" } }, icon(ann.level === "warn" ? "alert" : "bell"),
       h("div", { style: { flex: 1 } }, ann.text), h("button.btn.sm.ghost", { "aria-label": "Ankündigung schließen", onclick: (e) => { local.set(annKey, true); e.currentTarget.closest(".banner").remove(); } }, "OK")) : null);
   // Bereiche – gefiltert nach Admin-Schaltern, Gastmodus und den gewählten Interessen („Wofür nutzt du Nexus?“)
-  const interests = local.get("ws:interests", null);
+  const interests = mods || local.get("ws:interests", null);
   const NAV = [["#/", "Übersicht", null, "dashboard", null], ["#/events", "Events", "events", "calendar", "events"], ["#/aufgaben", "Aufgaben", "tasks", "check", "tasks"],
     ["#/websites", "Websites", "websites", "globe", "web"], ["#/verbindungen", "Verbindungen", "connections", "link", "web"], ["#/geteilt", "Geteilt", "shares", "users", null],
     ["#/studio", "KI-Studio", "ai", "sparkles", null], ["#/recht", "Recht & Formulare", null, "book", null], ["#/hilfe", "Hilfe", "help", "info", null], ["#/einstellungen", "Einstellungen", null, "settings", null]]
-    .filter(([r, , f]) => !(guest && ["#/verbindungen"].includes(r)) && (!f || feat(f)))
+    .filter(([r, , f]) => !(guest && ["#/verbindungen"].includes(r)) && (!f || feat(f)) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])))
     // alle Bereiche bleiben sichtbar – gewählte Interessen („Wofür nutzt du Nexus?“) rücken nur nach vorne
     .map((x, i) => [x, i]).sort((a, b) => ((interests && a[0][4] && interests.includes(a[0][4]) ? 0 : 1) - (interests && b[0][4] && interests.includes(b[0][4]) ? 0 : 1)) || a[1] - b[1]).map(([x]) => x)
     .sort((a, b) => (a[0] === "#/" ? -1 : b[0] === "#/" ? 1 : 0));
@@ -199,7 +201,7 @@ export async function renderWorkspace(root, who) {
         h("div.card-body.qs-grid", [["bogen", "check", "Projekt planen", "Bogen ausfüllen – Plan + Rechts-Check"], ["web", "external", "Website bauen", "Event-, Link- oder Push-Seite"],
           ["marketing", "zap", "Werbung machen", "QR, Visitenkarten, Shirts, Posts"], ["summary", "book", "Zusammenfassen", "Stand aller Projekte"]].map(([k, ic, t, d]) =>
           h("a.qs-item", { href: `#/studio/${k}` }, h("span.studio-ic", icon(ic)), h("span", h("b", t), h("small", d)))))),
-      interestsCard(),
+      guest ? null : interestsCard({ current: mods }),
       hide.steps ? null : firstSteps({ projects: projects.length, conns: conns.length, guest, shared: shared.length || 0 }),
       hide.tasks ? null : h("div.grid.g-2", { style: { marginBottom: "16px" } }, feat("tasks") ? await tasksCard() : null, h("section.card", h("div.card-head", h("h3", "Schnellzugriff")), h("div.card-body", h("div.list",
         h("a.list-item", { href: "#/aufgaben" }, icon("check"), h("div.li-main", h("div.li-title", "Aufgabe notieren"))),
@@ -282,6 +284,7 @@ export async function renderWorkspace(root, who) {
       h("div.page-head", h("div", h("h1", "Einstellungen"), h("p", `Angemeldet als ${who.email}`))),
       h("div.grid.g-2",
         h("section.card", h("div.card-head", h("h3", "Design")), h("div.card-body", designPanel())),
+        guest ? null : interestsCard({ force: true, current: mods }),
         h("section.card", h("div.card-head", h("h3", "Handy & Benachrichtigungen")), h("div.card-body.stack",
           h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Mit der Handy-App bekommst du Benachrichtigungen (fällige Aufgaben, Website-Ausfälle) und siehst das Wichtigste auf einen Blick. Dort kannst du auch Leute ohne Konto einladen."),
           h("div.row.wrap", appButton(), h("a.btn", { href: "m.html" }, "Handy-App öffnen")))),

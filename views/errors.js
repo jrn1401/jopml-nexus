@@ -44,7 +44,7 @@ export default async function errorsView() {
     btn.disabled = true; out.replaceChildren(h("div.faint", h("span.spinner"), " KI analysiert …"));
     try {
       const r = await aiGen({ task: "fehleranalyse", maxTokens: 1800,
-        instructions: "Du analysierst einen Fehler der Web-App JOPML Nexus (Vanilla-JS-Frontend auf GitHub Pages, Supabase mit Edge-Funktionen in Deno). Antworte auf Deutsch in Markdown mit genau diesen Abschnitten: **Was passiert** (1–2 Sätze, verständlich), **Wahrscheinliche Ursache**, **So beheben** (konkrete Schritte, bei Code: welche Datei/Funktion und was ändern), **Dringlichkeit** (niedrig/mittel/hoch mit Begründung). Erfinde keine Dateien – wenn unklar, sag es.",
+        instructions: "Du analysierst einen Fehler der Web-App JOPML Nexus. Gib einen Lösungsvorschlag, ändere nichts selbst; Code nur als Vorschlag (kurzer Diff oder Snippet), damit ihn ein Mensch oder Claude prüft und einspielt. Technik: Vanilla-JS-Frontend auf GitHub Pages, Supabase mit Edge-Funktionen in Deno). Antworte auf Deutsch in Markdown mit genau diesen Abschnitten: **Was passiert** (1–2 Sätze, verständlich), **Wahrscheinliche Ursache**, **So beheben** (konkrete Schritte, bei Code: welche Datei/Funktion und was ändern), **Dringlichkeit** (niedrig/mittel/hoch mit Begründung). Erfinde keine Dateien – wenn unklar, sag es.",
         input: claudeText(e) });
       e.analysis = r.text;
       if (!e.readonly) await q(sb.from("nx_errors").update({ analysis: r.text.slice(0, 8000), analyzed_at: new Date().toISOString() }).eq("fingerprint", e.fingerprint)).catch(() => {});
@@ -89,6 +89,10 @@ export default async function errorsView() {
   const head = h("div.page-head", h("div", h("h1", "Fehlerzentrale"), h("p.muted", "Alle Fehler aus Website, Handy-App, KI-Schnittstelle und Launcher – gleiche Fehler zusammengefasst. Tokens, Schlüssel und E-Mails werden vor dem Speichern entfernt.")),
     h("div.row", { style: { gap: "8px" } },
       h("button.btn", { onclick: () => { const open = rows.filter((e) => e.status === "open"); if (!open.length) return toast("Keine offenen Fehler"); copyText(open.slice(0, 15).map(claudeText).join("\n\n---\n\n")); toast("Offene Fehler kopiert – in den Chat mit Claude einfügen"); } }, icon("copy"), "Alle offenen kopieren"),
+      h("button.btn", { onclick: async (ev) => { const b = ev.currentTarget; const open = rows.filter((e) => e.status === "open" && !e.analysis).slice(0, 8); if (!open.length) return toast("Alle offenen Fehler sind schon analysiert"); b.disabled = true;
+        for (const [i, e] of open.entries()) { b.lastChild.textContent = ` KI prüft ${i + 1}/${open.length} …`; await analyze(e, b, h("div")).catch(() => {}); }
+        b.lastChild.textContent = " Alle offenen mit KI prüfen"; b.disabled = false; draw(); toast("Fertig – Vorschläge stehen bei den Fehlern (nichts wird automatisch geändert)"); } }, icon("sparkles"), " Alle offenen mit KI prüfen"),
+      h("a.btn", { href: "#/system", title: "Alle Dienste, Datenbank und Edge-Funktionen prüfen" }, icon("activity"), "Systemprüfung"),
       h("button.btn", { onclick: load }, icon("refresh"), "Aktualisieren")));
   const search = h("input.input", { type: "search", placeholder: "Fehler suchen …", "aria-label": "Fehler suchen", oninput: (ev) => { filter.qx = ev.target.value; clearTimeout(draw.t); draw.t = setTimeout(draw, 150); } });
   const chips = (key, opts) => h("div.row.wrap", { style: { gap: "6px" } }, opts.map(([v, t]) => h("button.chip", { class: filter[key] === v ? "on" : "", onclick: () => { filter[key] = v; drawChips(); draw(); } }, t)));
