@@ -4,6 +4,15 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Rechnung & Formular ausgebaut (07.12.2026)
+
+- **Alle Szenarien im Vergleich:** Tabelle Stand jetzt · Minimum · Durchschnitt · Maximum · Tempo-Prognose · Ausverkauft – Zeile für Zeile (Ticket-Umsatz, Gebühren, Bar, Einkauf, Garderobe, Fixkosten, Ergebnis, pro Gast).
+- **Stellschrauben:** Schieberegler für Gäste, Bar-Verbrauch, Garderobe-Nutzung und Aufschlag auf Restkarten – Ergebnis und Unterschied sofort.
+- **KI: Hebel finden:** Die KI schlägt Maßnahmen vor, Nexus rechnet jede selbst mit deiner Kalkulation nach (die KI rechnet nicht).
+- **Event-Formular:** neue Gruppe „0 · Überblick & Rechnung (live)“ mit Kosten- und Einnahmen-Tabelle samt Herkunft jeder Zahl und dem Szenario-Vergleich; neue Gruppe „Organisation & Location“ (Aufbau/Abbau, Ansprechperson, Kaution, zulässige Personenzahl, Raucherbereich, Barrierefreiheit, Anfahrt, Lieferung, Lärm).
+- **Eigene Programme verbinden:** „Eigenes Programm oder beliebiger Dienst“ im Verbinden-Dialog – Name + Schlüssel, optional Status-URL, die stündlich geprüft wird.
+- **Mehr Event-Recht (Berlin + bundesweit):** Versammlungsstätten ab 200 Besuchern, Besucher pro m², Sicherheitskonzept, Rauchverbot in Clubs, Nachtruhe, Helfer unter 18 nur bis 20 Uhr, Security § 34a, kein Widerruf bei Tickets, Endpreise – im Rechts-Check und als Wortlaut.
+
 ## Szenarien & eigene Schlüssel (07.12.2026)
 
 - **Was wäre wenn:** Schieberegler für die Gästezahl (von „Stand jetzt“ bis ausverkauft) – Ergebnis mit Tickets, Bar, Garderobe und Kosten sofort; Schnellwahl „Prognose nach Tempo“ und „Ausverkauft“.
