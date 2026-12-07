@@ -1308,3 +1308,9 @@ button.ov-tile { cursor: pointer; } button.ov-tile:hover { border-color: var(--p
 .wi-box input[type=range]{width:100%;accent-color:var(--primary)}
 .wi-out{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13.5px}
 .live-t tfoot td{border-top:1px solid var(--line-2)}
+
+.wi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px 16px}
+.wi-sl{display:flex;flex-direction:column;gap:2px;font-size:12.5px}.wi-sl input{width:100%;accent-color:var(--primary)}
+.sc-wrap summary{cursor:pointer;padding:2px 0 6px}
+.sc-t td,.sc-t th{padding:5px 8px;font-size:13px;white-space:nowrap}.sc-t td:first-child{white-space:normal}
+.sc-t .sc-sum td{border-top:2px solid var(--line-2)}
