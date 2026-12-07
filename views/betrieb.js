@@ -55,7 +55,7 @@ function card(r) {
         h("div.list-item", dot(u.suspended ? "bad" : "ok"), h("div.li-main", h("div.li-title", `${u.displayName ?? "?"} · ${u.role ?? ""}`),
           h("div.li-sub", [`${u.projects ?? 0} Projekte`, `${u.rendersLast7Days ?? 0} Renders/7 Tage`, `${fmtNum(u.costMonthUsd)} $ Monat`, u.suspended ? "gesperrt" : null].filter(Boolean).join(" · "))))) : [h("div.faint", "Keine")])),
       h("section.card", h("div.card-head", h("h3", "Größte Prozesse")), h("div.card-body.list", procs.map((p) =>
-        h("div.list-item", icon("activity"), h("div.li-main", h("div.li-title", String(p.name ?? "")), h("div.li-sub", `${fmtNum(p.memoryMb)} MB`)))))));
+        h("div.list-item", icon("activity"), h("div.li-main", h("div.li-title", String(p.name ?? "")), h("div.li-sub", `${fmtNum(p.memoryMb)} MB`))))))));
 }
 
 function row(label, detail, p) {
