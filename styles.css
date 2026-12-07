@@ -1303,3 +1303,8 @@ button.ov-tile { cursor: pointer; } button.ov-tile:hover { border-color: var(--p
 .dc-title{display:flex;align-items:center;gap:6px}
 .dc-list{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 .dc-chip{border:1px solid var(--line-2);border-left-width:3px;border-radius:999px;padding:2px 10px;font-size:12.5px}
+
+.wi-box{border:1px solid var(--line-2);border-radius:var(--radius);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.wi-box input[type=range]{width:100%;accent-color:var(--primary)}
+.wi-out{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:13.5px}
+.live-t tfoot td{border-top:1px solid var(--line-2)}
