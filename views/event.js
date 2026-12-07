@@ -7,7 +7,7 @@ import { openShareDialog } from "../lib/share.js";
 import { aiCleanup } from "../lib/aidedupe.js";
 import { importDialog } from "../lib/eventfrog.js";
 import { eventCopilot } from "../lib/aiassist.js";
-import { calcCard, compute as calcCompute, detailsText, eventSheet, emptyCalc, overviewStrip, OV_HINT, deriveCalc } from "../lib/eventcalc.js";
+import { calcCard, withLive, compute as calcCompute, detailsText, eventSheet, emptyCalc, overviewStrip, OV_HINT, deriveCalc } from "../lib/eventcalc.js";
 import { projectSyncDialog } from "../lib/syncproject.js";
 import { docsCard } from "../lib/eventdocs.js";
 import { readinessCard } from "../lib/readiness.js";
@@ -56,11 +56,15 @@ export default async function eventView({ args: [id] }) {
   const toLocal = (iso) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
   function section(kind) {
-    const list = items.filter((i) => i.kind === kind);
+    const all = items.filter((i) => i.kind === kind);
+    if (!all.length) return null;   // leere Bereiche erscheinen kompakt in der Leiste „Noch leer“
+    const ts = (i) => (i.at ? Date.parse(i.at) : Infinity);
+    const openL = all.filter((i) => !i.done || kind === "guest").sort((a, b) => (kind === "schedule" ? ts(a) - ts(b) : ts(a) - ts(b)));
+    const doneL = kind === "guest" ? [] : all.filter((i) => i.done);
+    const list = openL;
     const [title, ic, addLabel] = SECTIONS[kind];
-    const done = list.filter((i) => i.done).length;
     return h("section.card", { id: `sec-${kind}` },
-      h("div.card-head", h("h3.row", icon(ic, ""), title, list.length ? h("span.faint", { style: { fontWeight: 400 } }, kind === "task" || kind === "tech" || kind === "guest" ? `${done}/${list.length}` : list.length) : null),
+      h("div.card-head", h("h3.row", icon(ic, ""), title, all.length ? h("span.faint", { style: { fontWeight: 400 } }, kind === "task" || kind === "tech" || kind === "guest" ? `${doneL.length || all.filter((i) => i.done).length}/${all.length}` : all.length) : null),
         h("button.btn.sm.ghost", { onclick: () => addItem(kind) }, icon("plus"), addLabel)),
       h("div.card-body", list.length ? h("div.list", list.map((it) => h("div.list-item",
         kind !== "cost" && kind !== "schedule" && kind !== "location" && kind !== "income" ? h("input", { type: "checkbox", checked: it.done, "aria-label": kind === "guest" ? "Bestätigt" : "Erledigt", title: kind === "post" ? "Gepostet" : kind === "shift" ? "Bestätigt" : null, style: { width: "18px", height: "18px", accentColor: "var(--primary)" },
@@ -77,7 +81,27 @@ export default async function eventView({ args: [id] }) {
         it.amount !== null || it.actual !== null ? h("span.nowrap", { title: it.actual !== null ? `geplant ${fmtEUR(it.amount)}` : "geplant" }, fmtEUR(it.actual ?? it.amount), it.actual !== null && it.amount !== null && Number(it.actual) !== Number(it.amount) ? h("small.faint", ` (Plan ${fmtEUR(it.amount)})`) : null) : null,
         h("button.icon-btn", { "aria-label": "Bearbeiten", onclick: () => addItem(kind, it) }, icon("edit")),
         h("button.icon-btn", { "aria-label": "Löschen", onclick: async () => { if (await confirmDialog("Eintrag löschen?", `„${it.title}“ wird entfernt.`, { ok: "Löschen" })) { await q(sb.from("cc_event_items").delete().eq("id", it.id)); reload(); } } }, icon("trash")))))
-        : h("div.faint", { style: { fontSize: "13px" } }, "Noch keine Einträge.")));
+        : h("div.faint", { style: { fontSize: "13px" } }, "Alles erledigt ✓"),
+        doneL.length ? h("details.done-fold", h("summary", `Erledigt / veraltet (${doneL.length})`), h("div.list", doneL.map((it) => h("div.list-item",
+          h("input", { type: "checkbox", checked: true, "aria-label": "Wieder öffnen", onchange: async (e) => { try { await q(sb.from("cc_event_items").update({ done: e.target.checked }).eq("id", it.id)); it.done = e.target.checked; draw(); } catch (er) { toastErr(er); } } }),
+          h("div.li-main", h("div.li-title", { style: { color: "var(--text-3)" } }, it.title), it.note ? h("div.li-sub", it.note) : null),
+          h("button.icon-btn", { "aria-label": "Bearbeiten", onclick: () => addItem(kind, it) }, icon("edit")))))) : null));
+  }
+  // Täglicher Check (läuft jeden Morgen automatisch in der Datenbank) + tiefer mit KI prüfen
+  function dailyCheck() {
+    const dc = ev.metadata?.daily_check; if (!dc) return null;
+    const iss = dc.issues || [];
+    const col = { bad: "var(--bad)", warn: "var(--warn, #e0a23a)" };
+    return h("section.card.daily-check", h("div.dc-row",
+      h("div.dc-title", icon(iss.length ? "alert" : "check"), h("b", "Täglicher Check"), h("span.faint", ` · ${fmtAgo(dc.at)}`)),
+      iss.length ? h("div.dc-list", iss.map((x) => h("span.dc-chip", { style: { borderColor: col[x.level] || "var(--line-2)" } }, x.text))) : h("span.faint", "Alles im grünen Bereich."),
+      h("button.btn.sm", { onclick: () => openAssistant(null, `Prüfe das Event „${ev.name}“ gründlich: Kalkulation (Kosten, Tickets, Bar, Garderobe, Gebühren) auf Rechenfehler und Widersprüche, überfällige und doppelte Aufgaben, offene UNKLAR-Punkte, fehlende Pflichtangaben (Notfall, Security, Jugendschutz) und Fristen. Liste konkrete Korrekturen auf – ändere nichts selbst.`, { type: "event", id, name: ev.name }) }, icon("sparkles"), "Mit KI gründlich prüfen")));
+  }
+  // Leere Bereiche: eine kompakte Leiste statt vieler leerer Karten
+  function emptyBar() {
+    const empt = Object.keys(SECTIONS).filter((k) => !items.some((i) => i.kind === k));
+    if (!empt.length) return null;
+    return h("div.empty-bar", h("span.faint", "Noch leer:"), ...empt.map((k) => h("button.chip", { type: "button", onclick: () => addItem(k) }, icon("plus"), SECTIONS[k][0])));
   }
 
   async function saveDocs({ calc, details, docs, tasks }) {
@@ -118,8 +142,9 @@ export default async function eventView({ args: [id] }) {
         tiles: ev.metadata?.overview, configHint: OV_HINT,
         onConfig: async (tiles) => { const meta = { ...(ev.metadata || {}) }; if (tiles) meta.overview = tiles; else delete meta.overview; await q(sb.from("cc_events").update({ metadata: meta }).eq("id", id)); ev.metadata = meta; draw(); },
         tasks, guests, spent, budget, onTasks: () => document.getElementById("sec-task")?.scrollIntoView({ behavior: "smooth" }) }),
+      dailyCheck(),
       readinessCard({ calc: ev.metadata?.calc, details: ev.metadata?.details || {}, docs: ev.metadata?.docs || [], items, tickets: ev.metadata?.tickets || {}, eventDate: ev.event_date }, { onFix: () => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Event-Formular")?.click() }),
-      ev.description ? h("section.card.card-pad", { style: { marginBottom: "16px" } }, md(ev.description)) : null,
+      ev.description ? h("details.card.card-pad.desc-fold", { style: { marginBottom: "16px" } }, h("summary", h("b", "Beschreibung & Notizen"), h("span.faint", ` · ${String(ev.description).split(/\s+/).length} Wörter`)), md(ev.description)) : null,
       h("div", { style: { marginBottom: "16px" } }, eventCopilot({ ev: { name: ev.name, event_date: ev.event_date, location: ev.location, capacity: ev.expected_guests, ticket_price: price, budget },
         rows: items, tickets: ev.metadata?.tickets || {}, kinds: ["task", "schedule", "cost", "income", "shift", "tech", "post", "guest"],
         insert: async (list) => { await q(sb.from("cc_event_items").insert(list.map((x) => ({ ...x, event_id: id })))); await reload(); },
@@ -134,9 +159,10 @@ export default async function eventView({ args: [id] }) {
         storeFile: ev.project_id ? async (f) => { const r = await uploadFile(f, { projectId: ev.project_id, relPath: `Belege/${ev.name.replace(/[\\/:*?"<>|]/g, "-")}/${f.name}` }); return r?.path || `Belege/${f.name}`; } : null }),
       ticketCard(),
       settleCard(costs, income),
-      h("div.grid.g-2", section("task"), section("location"), section("schedule"), section("shift"), section("tech"), section("cost"), section("income"), section("post"), commentsCard(),
-        h("section.card", h("div.card-head", h("h3", "Kostenplanung")), h("div.card-body",
-          costs.length ? donut(costs.map((c) => ({ name: c.title, value: Number(c.amount) || 0 })), { fmt: fmtEUR, center: fmtEUR(spent).replace(/,\d\d/, "") }) : h("div.faint", "Kosten und Technik mit Betrag erscheinen hier."))),
+      emptyBar(),
+      h("div.masonry", section("task"), section("location"), section("schedule"), section("shift"), section("tech"), section("cost"), section("income"), section("post"), commentsCard(),
+        costs.length ? h("section.card", h("div.card-head", h("h3", "Kostenplanung")), h("div.card-body",
+          donut(costs.map((c) => ({ name: c.title, value: Number(c.amount) || 0 })), { fmt: fmtEUR, center: fmtEUR(spent).replace(/,\d\d/, "") }))) : null,
         section("guest"),
         h("section.card", h("div.card-head", h("h3", "Dokumente"), proj ? h("button.btn.sm.ghost", { onclick: () => uploadDialog({ projectId: proj.id, onDone: draw }) }, icon("upload"), "Hochladen") : null),
           h("div.card-body", proj ? lazy(async () => {
@@ -157,21 +183,21 @@ export default async function eventView({ args: [id] }) {
     const otherIncome = items.filter((i) => i.kind === "income").reduce((a, i) => a + (Number(i.actual ?? 0) || 0), 0);
     const ticketRev = Number(t.revenue) || 0, sold = Number(t.sold) || 0, cap = Number(t.capacity) || ev.expected_guests || null;
     const avg = sold ? ticketRev / sold : Number(ev.metadata?.ticket_price) || (t.tiers?.length ? t.tiers.reduce((a, x) => a + (Number(x.price) || 0) * (x.capacity || 1), 0) / t.tiers.reduce((a, x) => a + (x.capacity || 1), 0) : null);
-    const CR = ev.metadata?.calc ? calcCompute(ev.metadata.calc) : null;
-    const be = CR?.beAll ?? (avg ? Math.ceil(ist / avg) : null);
+    const CR = ev.metadata?.calc ? calcCompute(withLive(ev.metadata.calc, t)) : null;
+    const be = CR?.beAt ?? CR?.beAll ?? (avg ? Math.ceil(ist / avg) : null);
     const days = ev.event_date ? Math.ceil((new Date(ev.event_date) - Date.now()) / 864e5) : null;
     // Prognose: Verkaufstempo der letzten 14 Tage bis zum Event fortschreiben (nur wenn schon verkauft wurde)
     const daily = (t.daily || []).slice(-14), pace = daily.length ? daily.reduce((a, d) => a + d.n, 0) / 14 : 0;
     const forecast = pace && days > 0 ? Math.min(cap || Infinity, Math.round(sold + pace * days)) : null;
     const k = (label, value, sub, color) => h("div", h("div.k.faint", { style: { fontSize: "12px" } }, label), h("div", { style: { fontSize: "22px", fontWeight: 650, color: color || "" } }, value), sub ? h("div.faint", { style: { fontSize: "12px" } }, sub) : null);
-    const result = ticketRev + otherIncome - ist;
+    const result = CR?.now ? CR.now.result : ticketRev + otherIncome - ist;
     if (!costs.length && !sold && !incomePlan) return null;
     return h("section.card", { style: { marginBottom: "16px" } }, h("div.card-head", h("h3.row", icon("wallet"), "Abrechnung"), h("span.sub", days !== null && days >= 0 ? `noch ${days} Tage` : days !== null ? "Event vorbei – Ist-Beträge eintragen" : "")),
       h("div.card-body", h("div.grid.g-4", { style: { gap: "14px" } },
         k("Kosten: Plan → Ist", `${fmtEUR(plan)} → ${fmtEUR(ist)}`, ist > plan ? `${fmtEUR(ist - plan)} über Plan` : ist < plan ? `${fmtEUR(plan - ist)} unter Plan` : "im Plan", ist > plan ? "var(--bad)" : ""),
         k("Noch zu bezahlen", fmtEUR(open), `${costs.filter((i) => !i.paid).length} offene Posten`),
         k("Einnahmen bisher", fmtEUR(ticketRev + otherIncome), `${fmtEUR(ticketRev)} Tickets${otherIncome ? ` + ${fmtEUR(otherIncome)} sonstige` : ""} · geplant ${fmtEUR(incomePlan)}`),
-        k("Ergebnis bisher", fmtEUR(result), result < 0 ? "noch nicht gedeckt" : "Kosten gedeckt", result < 0 ? "var(--bad)" : "var(--ok)")),
+        k(CR?.now ? "Stand jetzt (Kalkulation)" : "Ergebnis bisher", fmtEUR(result), CR?.now ? `verkaufte Tickets + Bar & Garderobe dieser Gäste − Fixkosten ${fmtEUR(CR.totalFixed)}` : result < 0 ? "noch nicht gedeckt" : "Kosten gedeckt", result < 0 ? "var(--bad)" : "var(--ok)")),
         be ? h("div", { style: { marginTop: "14px" } }, h("div.row.between", { style: { fontSize: "13px", marginBottom: "4px" } },
           h("span", h("strong", `Break-even bei ${fmtNum(be)} ${CR ? "Gästen" : "Tickets"}`), CR ? " (aus der Kalkulation: Tickets + Bar + Garderobe)" : ` (Ø ${fmtEUR(avg)} pro Ticket, ohne Bar/Garderobe – genauer mit „Kalkulation bearbeiten“)`), h("span.faint", `${fmtNum(sold)} verkauft${sold >= be ? " – Kosten gedeckt" : ` · es fehlen ${fmtNum(be - sold)}`}`)),
           meter(Math.min(100, (sold / be) * 100), [101, 101]),

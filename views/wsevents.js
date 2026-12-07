@@ -314,7 +314,7 @@ export async function eventPage(id) {
       h("div", { style: { marginBottom: "16px" } }, docsCard({ name: ev.name, calc: realCalc(ev.calc) || localCalc || emptyCalc({ capacity: ev.capacity, ticket_price: ev.ticket_price }), details: (ev.calc || localCalc)?.details || {}, docs: ev.calc?.docs || [], save: saveDocsU })),
       h("div.grid.g-2", { style: { marginBottom: "16px", alignItems: "start" } }, ticketsCard(), money()),
       settleU(),
-      h("div.grid.g-2", { style: { alignItems: "start" } }, SECTIONS.map(section), costChart()));
+      h("div.masonry", SECTIONS.map(section), costChart()));
   }
   try { draw(); } catch (e) { root.replaceChildren(h("div.banner.bad", errMsg(e))); }
   try { if (sessionStorage.getItem("cc:open-form") === String(id)) { sessionStorage.removeItem("cc:open-form"); setTimeout(() => [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === "Event-Formular")?.click(), 300); } } catch { /* */ }
