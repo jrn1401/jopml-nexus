@@ -4,6 +4,20 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Kalkulation 2.0 (07.12.2026) – richtig rechnen, sofort sehen
+
+- **Stand jetzt:** Neues Szenario „nur bereits verkaufte Tickets“. Dazu „noch X Tickets bis zur schwarzen Null“ und was jeder weitere Gast im Schnitt bringt.
+- **Fehler behoben:**
+  - „Ergebnis jetzt“ zog alle geplanten Kosten inkl. Getränke-Einkauf für die volle Gästezahl ab, rechnete aber keinen Bar-Umsatz – das Ergebnis war dadurch viel zu schlecht.
+  - „Voraussichtlich“ zählte den Getränke-Einkauf doppelt.
+  - Freikarten wurden im Live-Modus vom echten Eventfrog-Umsatz abgezogen.
+- **Location-Limit:** Feld „Max. Personen“. Nexus rechnet nie mit mehr Gästen und warnt, wenn die Ticket-Kategorien zusammen mehr Tickets ergeben.
+- **Restliche Tickets anteilig verteilen** statt nur der Reihe nach (VIP, Friends, intern verkaufen parallel).
+- **Freigetränke je Ticket-Kategorie** (z. B. VIP): diese Gäste kaufen nichts an der Bar, ihre Getränke kosten den Einkaufspreis.
+- **Ticket-Gebühren** genau: Prozent + Betrag pro Ticket + MwSt, oder 0 €, wenn die Käufer sie zahlen.
+- **Bar ohne versteckten Faktor** möglich (sonst Minimum × 0,75 / Maximum × 1,25).
+- **Event-Assistent:** Ticket-Shop, Link/Event-ID und „API-Schlüssel verbinden“ direkt beim Anlegen; Szenarien und Warnungen live.
+
 ## Version 3.0 (11.11.2026) – offen für alle Google-Konten
 
 - **Eigener Bereich für jeden:** Wer sich mit Google anmeldet (kein Admin), bekommt eine private Übersicht (`nx_projects`, RLS `owner_id = auth.uid()`): Projekte mit Filtern (Websites, Repos, Events, KI, Datenbanken), Suche, Anheften, manuelles Anlegen, „Mit dir geteilt“, Einstellungen, Datenexport und „Alle meine Daten löschen“.
