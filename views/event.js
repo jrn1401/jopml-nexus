@@ -280,7 +280,7 @@ export default async function eventView({ args: [id] }) {
           h("div.grid.g-2", { style: { marginTop: "14px", alignItems: "start" } },
             h("div", h("h4.sub-h", daily.length ? "Verkäufe pro Tag" : "Verlauf"), chart),
             h("div", h("h4.sub-h", "Kategorien"), t.tiers?.length ? h("div.list", t.tiers.map((x) => h("div.list-item",
-              h("div.li-main", h("div.li-title", x.name), h("div.li-sub", [x.price !== null && x.price !== undefined ? `${fmtEUR(x.price)} pro Ticket` : null, x.capacity ? `${x.sold}/${x.capacity} verkauft` : null].filter(Boolean).join(" · ")),
+              h("div.li-main", h("div.li-title", x.name), h("div.li-sub", [x.sold ? `Ø ${fmtEUR(x.revenue / x.sold)} pro Ticket` : x.price ? `${fmtEUR(x.price)} pro Ticket` : null, x.last_price ? `zuletzt ${fmtEUR(x.last_price)}` : null, x.capacity ? `${x.sold}/${x.capacity} verkauft` : null].filter(Boolean).join(" · ")),
                 x.capacity ? meter((x.sold / x.capacity) * 100, [80, 100]) : null),
               h("span.nowrap", `${fmtNum(x.sold)} × · ${fmtEUR(x.revenue)}`)))) : h("div.faint", { style: { fontSize: "13px" } }, "Keine Kategorien"))))));
     }

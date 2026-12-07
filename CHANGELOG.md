@@ -4,6 +4,14 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Szenarien & eigene Schlüssel (07.12.2026)
+
+- **Was wäre wenn:** Schieberegler für die Gästezahl (von „Stand jetzt“ bis ausverkauft) – Ergebnis mit Tickets, Bar, Garderobe und Kosten sofort; Schnellwahl „Prognose nach Tempo“ und „Ausverkauft“.
+- **Möglicher Umsatz je Kategorie:** Live-Tabelle zeigt Ø je Ticket, Preis jetzt und „Möglich, wenn ausverkauft“ (z. B. VIP 20 × 60 € = 1.200 €) plus Summe.
+- **Ticketpreis bei Sammelbestellungen korrigiert:** 2 Tickets in einer Bestellung werden nicht mehr als 32 €-Ticket gezählt (Live-Preis und Eventfrog-Import teilen durch die Anzahl). Kategorien zeigen „Ø … pro Ticket“ statt 0,00 €.
+- **Jeder beliebige API-Schlüssel:** Unbekannte Dienste (Stripe, Hugging Face, Replicate, OpenRouter …) werden für alle Konten verschlüsselt im Vault gespeichert – Name eingeben, „Verbinden“. Kein stündlicher Fehler mehr für solche Schlüssel.
+- **Mehr Recht:** 11 weitere Normen im amtlichen Wortlaut (Zitierfest): Kleinunternehmer § 19 UStG, 19 % § 12 UStG, Gestattung § 12 GastG, Security § 34a GewO, Nachtruhe Jugendliche § 14 JArbSchG, kein Widerruf bei Event-Tickets § 312g BGB, Gesamtpreise § 3 PAngV, öffentliche Wiedergabe § 15 UrhG, Einwilligung Art. 7 und AVV Art. 28 DSGVO, Impressum § 18 MStV.
+
 ## Nexus-Ausbau (07.12.2026) – kompakt, Module, Design, täglicher Check
 
 - **Kalkulation:** Aufschlüsselung „Ein weiterer Gast mit … bringt“ je Ticketart (Ticket − Gebühr + Bar + Garderobe) und wie viele davon bis zur schwarzen Null fehlen. Gesamtkontingent im Ticket-Shop als eigenes Feld (Kategorien dürfen zusammen mehr sein). Überblick zeigt zuerst „Voraussichtlich“, „Stand jetzt“ heißt jetzt so.
