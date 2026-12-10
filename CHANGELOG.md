@@ -4,6 +4,14 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## App-Zentrale (10.12.2026)
+
+- **Neue Seite „Apps“** (`#/apps`): alle eigenen Apps (Creator Suite, Makro-Launcher, künftige Apps) mit Status, Heartbeat, Kennzahlen samt Verlauf, Prozessen, Logs, Daten und Befehlen.
+- **Verbindungsschlüssel pro App** (`nxk_…`): nur als Hash gespeichert, Rechte wählbar, widerrufbar, Rotation mit Übergangszeit, Notaus. Sitzungs-Tokens (`nxa_…`, 24 h) erneuern sich selbst; der Verbindungsschlüssel rotiert alle 30 Tage, wenn die App ihn speichern darf.
+- **Kalibrieren:** Beim Start meldet die App, was sie kann (Befehle mit Parametern, Kennzahlen, Daten). Nexus baut daraus die Steuerung.
+- **Einbau:** fertiger Prompt für Claude Code, Code für JavaScript und Python, `.env`, curl-Test. SDKs ohne Abhängigkeiten unter `sdk/`.
+- Backend: Tabellen `nx_apps`, `nx_app_keys`, `nx_app_metrics`, `nx_app_logs`, `nx_app_data`, `nx_app_commands` (RLS), RPCs `nx_app_*`, Edge Function `nx-apps`, Pflege-Job `nx_apps_5m`. Quellen unter `supabase/`.
+
 ## Rechnung & Formular ausgebaut (07.12.2026)
 
 - **Alle Szenarien im Vergleich:** Tabelle Stand jetzt · Minimum · Durchschnitt · Maximum · Tempo-Prognose · Ausverkauft – Zeile für Zeile (Ticket-Umsatz, Gebühren, Bar, Einkauf, Garderobe, Fixkosten, Ergebnis, pro Gast).
