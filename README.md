@@ -31,6 +31,7 @@
 | **KI-Studio** | Projekt-Assistent mit Rechts-Check, Marketing (Plakate, Posts, Visitenkarten), Zusammenfassungen, eigene KI-Schlüssel |
 | **Recht & Formulare** | Fragen mit aktuellen Gesetzestexten, Muttizettel, Foto-Einwilligung, Hausordnung, Impressum-Generator |
 | **Teilen** | Links ohne Konto, Freigaben an Google-Konten, Rechte pro Bereich, eigener Überblick für Empfänger |
+| **Apps** | Eigene Apps mit Schlüssel verbinden: Status, Heartbeat, Prozesse, Logs, Daten und Befehle an einem Ort; Einbau-Prompt für Claude Code, SDK für JS/Python (`sdk/`) |
 | **Verbindungen & Geräte** | Netlify, GitHub, Vercel, Supabase, Eventfrog, Gemini, Groq, OpenAI, Anthropic; Raspberry Pi/PC mit Werten, Dateien, Hosting |
 | **Handy-App** | Nexus Mobil mit Push, Überblick des nächsten Events, Zugang für Helfer |
 
@@ -48,6 +49,8 @@ lib/              Bausteine: ui.js, api.js, eventcalc.js (Kalkulation), eventdoc
 skills/           Claude-Skills (nexus-sync, nexus-board) zum Übertragen aus Claude
 agent/            Nexus-Agent für Raspberry Pi/PC (Werte, Dateien, Hosting)
 tools/            Hilfsskripte
+sdk/              App-SDK (JavaScript, Python) für die App-Zentrale
+supabase/         SQL und Edge Function der App-Zentrale (nx-apps)
 sw.js             Service Worker (Offline, Updates)
 ```
 
