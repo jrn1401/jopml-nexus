@@ -20,7 +20,7 @@ Weitere Dokumente:
 | Mehrfachauswahl, Gruppieren, Kopieren/Einfügen, Duplizieren, Ebenen, Sperren, Ausblenden, Reihenfolge | umgesetzt, E2E-getestet |
 | Vorlagen (13) und Komponentenbibliothek (29 Bausteine) plus eigene Bibliothek | umgesetzt, Unit + E2E |
 | Autosave lokal (IndexedDB), Absturz-Wiederherstellung, Versionen, Projekte, Vorschaubilder, Übersicht, Suche, Favoriten, Papierkorb | umgesetzt, E2E-getestet |
-| Cloud-Sync über Supabase mit Konfliktzusammenführung, Teilen (Personen, Link) | umgesetzt, Unit-getestet (Sync) und gegen lokales Postgres getestet (RLS). **Migration noch nicht live eingespielt** |
+| Cloud-Sync über Supabase mit Konfliktzusammenführung, Teilen (Personen, Link) | umgesetzt, Unit-getestet (Sync), RLS gegen Postgres getestet, Migration live eingespielt und Rechte live geprüft |
 | Export PNG, SVG, PDF, .nexusdraw, Excalidraw, strukturiertes JSON, Markdown; Import, Zwischenablage | umgesetzt, E2E-getestet |
 | Offline (Service Worker) | umgesetzt, E2E-getestet |
 | iPad: Pencil, Handballen-Schutz, Pinch-Zoom, Hoch-/Querformat, kein Seiten-Zoom | umgesetzt, in Chromium mit iPad-Emulation getestet. **Auf echtem iPad noch nicht geprüft** |

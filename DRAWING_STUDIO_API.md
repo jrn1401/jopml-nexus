@@ -4,9 +4,13 @@ Migration: `supabase/migrations/nx_drawing_studio.sql` (mehrfach ausführbar). G
 `drawing-studio/tests/db/run.sh` gegen Postgres 16 mit Supabase-Stub (Rollen `anon`/`authenticated`, `auth.uid()`),
 in CI im Job „database“.
 
-> **Status:** Die Migration ist **noch nicht** im Supabase-Projekt eingespielt. Ohne sie arbeitet Drawing Studio
-> vollständig lokal (Speichern, Versionen lokal, Export); Cloud-Sync, Teilen und Zugangsschlüssel melden dann
-> „Drawing Studio ist in der Datenbank noch nicht eingerichtet (Migration nx_drawing_studio.sql fehlt).“ Einspielen: Supabase › SQL Editor › Inhalt der Datei ausführen.
+> **Status:** Am 13.12.2026 im Supabase-Projekt eingespielt. Live geprüft: RLS auf allen fünf Tabellen aktiv,
+> `anon` ohne Tabellenrechte, keine TRUNCATE-Rechte, interne Speicherfunktion gesperrt; Anlegen, Konfliktprüfung und
+> Fremdzugriff mit zwei Testkonten in einer zurückgerollten Transaktion geprüft. Für Änderungen die Datei erneut ausführen
+> (mehrfach ausführbar). Fehlt sie, meldet die App „Drawing Studio ist in der Datenbank noch nicht eingerichtet“.
+>
+> Hinweis: In Nexus sind anonyme Gast-Anmeldungen aktiv. Gäste gelten als `authenticated` und können eigene
+> Zeichnungen speichern; fremde sehen sie wie alle anderen nur nach ausdrücklicher Freigabe.
 
 ## Tabellen
 

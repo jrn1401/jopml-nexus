@@ -136,4 +136,4 @@ Vorher einmal `npm ci` in `drawing-studio/mcp` ausführen. Claude Code: `claude 
 ### Getestet
 
 `npm test` in `mcp/` (Ordner-Quelle, Pfadschutz, Schreibsperre, Schlüssel-Quelle ohne Netz) und ein Probelauf über stdio
-(`initialize`, `tools/list`). Die Nexus-Quelle gegen die echte Datenbank ist erst nach dem Einspielen der Migration nutzbar.
+(`initialize`, `tools/list`). Die Nexus-Quelle ist noch nicht mit einem echten Schlüssel gegen die Live-Datenbank getestet (Schlüssel erzeugt man angemeldet in der Web-App).
