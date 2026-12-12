@@ -1,0 +1,20 @@
+{
+  "name": "Nexus Drawing Studio",
+  "short_name": "Drawing Studio",
+  "description": "Zeichnen, Whiteboard, Workflows, Diagramme und Wireframes – synchron mit JOPML Nexus.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0b0c",
+  "theme_color": "#0b0b0c",
+  "categories": ["productivity", "design"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "file_handlers": [{ "action": "./", "accept": { "application/json": [".nexusdraw", ".excalidraw"] } }]
+}

@@ -1,5 +1,5 @@
 // Service Worker: cached nur die App-Hülle (statische Dateien). Daten (Supabase) werden nie gecacht.
-const VERSION = "cc-v103";
+const VERSION = "cc-v104";
 const SHELL = [
   "./", "index.html", "styles.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
   "lib/api.js", "lib/ui.js", "lib/charts.js", "lib/modules.js", "lib/actions.js",
@@ -17,11 +17,13 @@ self.addEventListener("install", (e) => {
 });
 self.addEventListener("message", (e) => { if (e.data === "skipWaiting") self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("cc-") && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
+  // Drawing Studio (draw/) hat einen eigenen Service Worker und eigenen Offline-Cache
+  if (url.pathname.startsWith(new URL("draw/", self.registration.scope).pathname)) return;
   // Supabase/APIs immer live; nur eigene Dateien cachen (Bibliotheken liegen lokal in vendor/)
   if (url.origin === location.origin) {
     // Netzwerk zuerst (immer aktuell), Cache als Offline-Rückfall
