@@ -1,5 +1,5 @@
 // Service Worker: cached nur die App-Hülle (statische Dateien). Daten (Supabase) werden nie gecacht.
-const VERSION = "cc-v102";
+const VERSION = "cc-v103";
 const SHELL = [
   "./", "index.html", "styles.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
   "lib/api.js", "lib/ui.js", "lib/charts.js", "lib/modules.js", "lib/actions.js",
@@ -8,6 +8,7 @@ const SHELL = [
   "lib/connect.js", "lib/gsi.js", "lib/printables.js", "lib/broadcast.js", "lib/voice.js", "views/studio.js", "lib/aigen.js", "lib/rules.js", "lib/sitegen.js", "lib/qr.js", "w.html", "site.js", "lib/topextras.js", "m.html", "i.html", "invite.js", "invite-head.js", "mobile.js", "mobile.css", "manifest-m.webmanifest", "lib/webpush.js", "lib/evpanel.js", "lib/notetask.js", "lib/lernatlas.js", "lib/grades.js", "lib/aidedupe.js", "lib/design.js", "views/workspace.js", "views/wsextra.js", "views/wsevents.js", "views/wsproject.js", "views/public.js", "views/users.js", "icons/cube.svg", "views/legal.js", "views/connections.js", "views/betrieb.js", "views/apps.js",
   "lib/web.js", "views/web.js", "views/status.js", "lib/assistant.js", "lib/upgrade.js", "lib/sync.js", "lib/viewmode.js", "lib/hosting.js", "views/hosting.js", "lib/devfiles.js", "lib/nextup.js", "lib/eventwizard.js", "lib/aiassist.js", "lib/syncproject.js", "lib/progen.js", "lib/laws.js", "lib/forms.js", "views/recht.js", "lib/modshare.js", "lib/eventcalc.js", "builder.js", "bau.html", "views/tasks.js", "views/door.js", "views/links.js", "views/security.js", "views/help.js",
   "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png",
+  "vendor/supabase-js-2.49.4.js", "404.html",
 ];
 
 self.addEventListener("install", (e) => {
@@ -21,7 +22,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
-  // Supabase/APIs immer live; nur eigene Dateien und die supabase-js-Bibliothek cachen
+  // Supabase/APIs immer live; nur eigene Dateien cachen (Bibliotheken liegen lokal in vendor/)
   if (url.origin === location.origin) {
     // Netzwerk zuerst (immer aktuell), Cache als Offline-Rückfall
     // „no-cache“: Browser fragt immer nach, ob es eine neuere Version gibt (sonst bis zu 10 Min. alte Dateien)
@@ -29,11 +30,6 @@ self.addEventListener("fetch", (e) => {
       if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
       return r;
     }).catch(() => caches.match(e.request).then((m) => m || caches.match("index.html"))));
-  } else if (url.hostname === "cdn.jsdelivr.net") {
-    e.respondWith(caches.match(e.request).then((m) => m || fetch(e.request).then((r) => {
-      if (r.ok) { const copy = r.clone(); caches.open(VERSION).then((c) => c.put(e.request, copy)); }
-      return r;
-    })));
   }
 });
 
