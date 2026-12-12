@@ -20,6 +20,8 @@ jobs:
       - name: Rust (stable)
         run: rustup toolchain install stable --profile minimal && rustup default stable
       - run: npm ci
+      - name: Desktop-Frontend bauen (für generate_context! nötig)
+        run: npm run build:desktop
       - name: Rust-Tests
         run: cargo test --manifest-path desktop/src-tauri/Cargo.toml
       - name: Setup bauen (NSIS)

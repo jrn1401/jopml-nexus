@@ -54,6 +54,13 @@ reset role; select pg_temp.as_user(:'A');
 update public.nx_drawings set owner_id = :'B', share_token = repeat('a', 32), rev = 999 where id = :'D1';
 select pg_temp.check((select owner_id = :'A' and share_token is null and rev = 3 from public.nx_drawings where id = :'D1'), 'owner_id, share_token, rev geschützt');
 
+-- 4b) Supabase-Standardrechte wirken nicht durch (TRUNCATE prüft kein RLS)
+do $$ begin truncate public.nx_drawings cascade; raise exception 'TEST FEHLGESCHLAGEN: truncate erlaubt'; exception when insufficient_privilege then raise notice 'ok: TRUNCATE verboten'; end $$;
+do $$ begin truncate public.nx_drawing_versions; raise exception 'TEST FEHLGESCHLAGEN: truncate Versionen'; exception when insufficient_privilege then raise notice 'ok: TRUNCATE Versionen verboten'; end $$;
+do $$ begin insert into public.nx_drawing_versions (drawing_id, rev, title, content) values ('11111111-1111-4111-8111-111111111111', 1, 'x', '{}'); raise exception 'TEST FEHLGESCHLAGEN: Version direkt angelegt'; exception when insufficient_privilege then raise notice 'ok: Versionen nicht direkt schreibbar'; end $$;
+do $$ begin insert into public.nx_draw_tokens (name, token_hash, prefix) values ('x', 'y', 'z'); raise exception 'TEST FEHLGESCHLAGEN: Schlüssel direkt angelegt'; exception when insufficient_privilege then raise notice 'ok: Schlüssel nicht direkt anlegbar'; end $$;
+do $$ begin perform public.nx_draw_save_as('00000000-0000-0000-0000-00000000000a', gen_random_uuid(), 0, 'x', '{}'::jsonb); raise exception 'TEST FEHLGESCHLAGEN: save_as aufrufbar'; exception when insufficient_privilege then raise notice 'ok: interne Speicherfunktion gesperrt'; end $$;
+
 -- 5) Öffentlicher Link
 select pg_temp.check(length(public.nx_draw_set_link(:'D1', true)) = 32, 'Link erstellt');
 create temp table tok as select share_token from public.nx_drawings where id = :'D1';

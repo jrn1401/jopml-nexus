@@ -188,7 +188,9 @@ drop policy if exists nx_draw_tokens_read on public.nx_draw_tokens;
 create policy nx_draw_tokens_read on public.nx_draw_tokens for select to authenticated
   using (owner_id = (select auth.uid()));
 
-revoke all on public.nx_drawings, public.nx_drawing_shares, public.nx_drawing_versions, public.nx_draw_library, public.nx_draw_tokens from anon;
+-- Supabase vergibt neue Tabellen standardmäßig mit ALL (inkl. TRUNCATE, das RLS nicht prüft) an anon und authenticated.
+-- Daher erst alles entziehen und dann nur das Nötige erlauben.
+revoke all on public.nx_drawings, public.nx_drawing_shares, public.nx_drawing_versions, public.nx_draw_library, public.nx_draw_tokens from anon, authenticated;
 grant select, insert, update, delete on public.nx_drawings to authenticated;
 grant select, delete on public.nx_drawing_shares to authenticated;
 grant select on public.nx_drawing_versions to authenticated;
