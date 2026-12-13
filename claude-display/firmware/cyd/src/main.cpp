@@ -530,6 +530,9 @@ void connectWifi() {
     tft.drawString("WLAN verbinden ...", tft.width() / 2, tft.height() / 2);
   }
   WiFi.mode(WIFI_STA);
+  // Kein WLAN-Stromsparen: Der Akkuhalter (18650 Shield V8, Modus NORMAL) schaltet ab,
+  // wenn das Geraet laenger als 10 s unter 30 mA zieht. So bleibt der Strom immer darueber.
+  WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   uint32_t t0 = millis();
   while (WiFi.status() != WL_CONNECTED && millis() - t0 < 20000) delay(250);
