@@ -4,6 +4,11 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio: Vorschaubilder (13.12.2026)
+
+- Vorlagen und Komponenten zeigen jetzt ein kleines Vorschaubild, das aus der Vorlage selbst gezeichnet wird.
+- Behoben: Die Vorlage „App-Wireframe“ ließ sich nicht einfügen (Pfeile an Seiten-Rahmen).
+
 ## Drawing Studio & neues Design (12.12.2026)
 
 - **Nexus Drawing Studio** unter `draw/` (Quellcode `drawing-studio/`): Zeichen-, Whiteboard- und Diagramm-App mit Stift/Druck, Handballen-Schutz, allen Grundformen, verbundenen Pfeilen (gerade, gebogen, rechtwinklig), Text-/Mermaid-zu-Diagramm, Auto-Layout, Ebenen, Seiten, Präsentationsmodus, 13 Vorlagen, 29 Komponenten, Befehlsmenü und Tastenkürzeln.

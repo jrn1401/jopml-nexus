@@ -413,8 +413,9 @@ export function toSkeleton(input: Partial<NexusDiagram> & { elements: DiagramEle
       startArrowhead: c.startArrow ?? null,
       endArrowhead: c.endArrow === undefined ? "arrow" : c.endArrow,
       ...(c.routing === "orthogonal" ? { elbowed: true, roundness: null } : c.routing === "curved" ? { roundness: { type: 2 } } : { roundness: null }),
-      ...(a && a.type !== "triangle" ? { start: { id: a.id } } : {}),
-      ...(b && b.type !== "triangle" ? { end: { id: b.id } } : {}),
+      // Dreiecke (Linien) und Seiten (Frames) lassen sich in Excalidraw nicht binden – dort nur Endpunkte
+      ...(a && a.type !== "triangle" && a.type !== "frame" ? { start: { id: a.id } } : {}),
+      ...(b && b.type !== "triangle" && b.type !== "frame" ? { end: { id: b.id } } : {}),
       ...(c.label ? { label: labelOpts(c.label, { fontSize: 14, ...c.style }) } : {}),
       ...(c.layer ? { customData: { layer: c.layer } } : {}),
     };

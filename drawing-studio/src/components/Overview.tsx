@@ -4,6 +4,7 @@ import { ArrowLeft, Copy, FileJson, FolderOpen, LayoutTemplate, MoreHorizontal, 
 import type { DrawingDoc } from "../core/doc.ts";
 import { toNativeFile, NATIVE_EXT } from "../core/doc.ts";
 import { TEMPLATES } from "../core/templates.ts";
+import { templatePreview } from "../lib/previews.ts";
 import { localStore, onLocalChange } from "../lib/localStore.ts";
 import { createDoc, createFromTemplate, deleteForever, duplicateDoc, patchDoc, trashDoc } from "../lib/docs.ts";
 import { importFile } from "../lib/importing.ts";
@@ -179,6 +180,7 @@ export function TemplateGallery({ onClose, onPick }: { onClose: () => void; onPi
           <div className="ds-tpl-grid">
             {TEMPLATES.filter((t) => t.category === c).map((t) => (
               <button key={t.id} type="button" className="ds-tpl" onClick={() => onPick(t.id)}>
+                <img className="ds-tpl-thumb" src={templatePreview(t.id)} alt="" draggable={false} />
                 <strong>{t.name}</strong><span>{t.description}</span>
               </button>
             ))}
