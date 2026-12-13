@@ -1,0 +1,62 @@
+{
+  "$schema": "../../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Nexus Drawing Studio",
+  "version": "1.0.0",
+  "identifier": "de.jopml.nexus.drawingstudio",
+  "build": {
+    "frontendDist": "../../dist-desktop",
+    "beforeBuildCommand": "npm run build:desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Nexus Drawing Studio",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 760,
+        "minHeight": 520,
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#0b0b0c",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "font-src": "'self' data:",
+        "img-src": "'self' data: blob:",
+        "worker-src": "'self' blob:",
+        "connect-src": "'self' ipc: http://ipc.localhost https://qeomooxbfpwvcprvmows.supabase.co wss://qeomooxbfpwvcprvmows.supabase.co https://api.github.com",
+        "object-src": "'none'",
+        "base-uri": "'self'",
+        "form-action": "'self'"
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "JOPML",
+    "category": "Productivity",
+    "shortDescription": "Zeichnen, Diagramme und Wireframes",
+    "longDescription": "Nexus Drawing Studio: Freihand, Formen, Verbindungen, Diagramme und Wireframes – offline nutzbar, synchronisiert mit JOPML Nexus.",
+    "copyright": "© JOPML",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "fileAssociations": [
+      { "ext": ["nexusdraw"], "name": "Nexus-Zeichnung", "description": "Nexus Drawing Studio Zeichnung", "mimeType": "application/vnd.nexus-drawing+json", "role": "Editor" }
+    ],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["German", "English"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

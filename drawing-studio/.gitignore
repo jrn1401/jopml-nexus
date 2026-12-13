@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-desktop/
+test-results/
+playwright-report/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+mcp/node_modules/
+mcp/dist/
+*.tsbuildinfo

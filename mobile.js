@@ -44,7 +44,7 @@ const ic = (n, s = 22) => { const el = document.createElementNS("http://www.w3.o
 
 // ---------- Titelbilder (selbst gezeichnet, als SVG) ----------
 const ART = {
-  nexus: { name: "Nexus", a: "#8b8cff", b: "#46d3ee", c: "#0b0c1a" },
+  nexus: { name: "Nexus", a: "#e2a65b", b: "#c8bfb2", c: "#0b0b0c" },
   aurora: { name: "Aurora", a: "#3ccf8e", b: "#46d3ee", c: "#06141a" },
   sunset: { name: "Sunset", a: "#ff7a59", b: "#e879b5", c: "#1a0a14" },
   rave: { name: "Rave", a: "#c13cff", b: "#ff3c8e", c: "#0d0414" },
@@ -70,7 +70,7 @@ function applyLook() {
   const r = document.documentElement;
   const theme = store.get("theme", "dark");
   r.dataset.theme = theme === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : theme;
-  r.style.setProperty("--m-accent", store.get("art", "nexus") === "photo" ? store.get("photoAccent", "#8b8cff") : accentOf());
+  r.style.setProperty("--m-accent", store.get("art", "nexus") === "photo" ? store.get("photoAccent", "#e2a65b") : accentOf());
 }
 const heroImage = () => (store.get("art", "nexus") === "photo" && store.get("photo", "") ? store.get("photo", "") : artSvg(store.get("art", "nexus")));
 
@@ -516,7 +516,7 @@ function shrink(file) {
       for (let i = 0; i < d.length; i += 4 * 97) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (mx - mn > 40 && mx > 80) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; } }
       const hex = (v) => Math.round(v).toString(16).padStart(2, "0");
       URL.revokeObjectURL(u);
-      ok({ url: c.toDataURL("image/jpeg", 0.8), accent: n ? `#${hex(r / n)}${hex(g / n)}${hex(b / n)}` : "#8b8cff" });
+      ok({ url: c.toDataURL("image/jpeg", 0.8), accent: n ? `#${hex(r / n)}${hex(g / n)}${hex(b / n)}` : "#e2a65b" });
     };
     img.onerror = () => bad(new Error("Bild konnte nicht gelesen werden."));
     img.src = u;

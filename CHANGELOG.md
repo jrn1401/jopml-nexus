@@ -4,6 +4,14 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio & neues Design (12.12.2026)
+
+- **Nexus Drawing Studio** unter `draw/` (Quellcode `drawing-studio/`): Zeichen-, Whiteboard- und Diagramm-App mit Stift/Druck, Handballen-Schutz, allen Grundformen, verbundenen Pfeilen (gerade, gebogen, rechtwinklig), Text-/Mermaid-zu-Diagramm, Auto-Layout, Ebenen, Seiten, Präsentationsmodus, 13 Vorlagen, 29 Komponenten, Befehlsmenü und Tastenkürzeln.
+- **Speichern:** lokal zuerst (IndexedDB, offline), Versionen, Papierkorb, Projekte; Sync mit Revisionsprüfung und Zusammenführung, Teilen per Person oder Lese-Link. Datenbank: `supabase/migrations/nx_drawing_studio.sql` (RLS, Tests unter `drawing-studio/tests/db`).
+- **Claude:** strukturiertes Format `nexus-diagram`, „Für Claude kopieren“, MCP-Server (`drawing-studio/mcp`) mit Zugangsschlüsseln (`nxd_…`), standardmäßig nur lesend.
+- **Windows-App** (Tauri, Setup per GitHub Actions) mit Dateizuordnung `.nexusdraw` und Sicherung in „Dokumente“.
+- **Neues Nexus-Design:** tiefes Schwarz, Anthrazit und Grautöne, Bernstein als dezenter Akzent statt Blau/Violett (Violett bleibt wählbar). Neue Icons.
+
 ## App-Zentrale (10.12.2026)
 
 - **Neue Seite „Apps“** (`#/apps`): alle eigenen Apps (Creator Suite, Makro-Launcher, künftige Apps) mit Status, Heartbeat, Kennzahlen samt Verlauf, Prozessen, Logs, Daten und Befehlen.

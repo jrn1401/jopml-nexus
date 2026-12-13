@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="640 100 470 430" aria-hidden="true"><defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d0f16"/><stop offset="1" stop-color="#07080b"/></linearGradient>
-    <radialGradient id="glow" cx="0.72" cy="0.5" r="0.45"><stop offset="0" stop-color="#7d7eff" stop-opacity=".38"/><stop offset=".55" stop-color="#46d3ee" stop-opacity=".08"/><stop offset="1" stop-color="#46d3ee" stop-opacity="0"/></radialGradient>
-    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9baff"/><stop offset="1" stop-color="#8b8cff"/></linearGradient>
-    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6f70f0"/><stop offset="1" stop-color="#3b3dbd"/></linearGradient>
-    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46d3ee"/><stop offset="1" stop-color="#1f8fb0"/></linearGradient>
-    <linearGradient id="txt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eceef2"/><stop offset="1" stop-color="#b9c2d6"/></linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101012"/><stop offset="1" stop-color="#080809"/></linearGradient>
+    <radialGradient id="glow" cx="0.72" cy="0.5" r="0.45"><stop offset="0" stop-color="#e2a65b" stop-opacity=".16"/><stop offset=".55" stop-color="#8e8e96" stop-opacity=".05"/><stop offset="1" stop-color="#8e8e96" stop-opacity="0"/></radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a5a60"/><stop offset="1" stop-color="#3a3a3f"/></linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2c30"/><stop offset="1" stop-color="#18181b"/></linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2a65b"/><stop offset="1" stop-color="#9c6a2e"/></linearGradient>
+    <linearGradient id="txt" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#eceef2"/><stop offset="1" stop-color="#c8bfb2"/></linearGradient>
     <pattern id="iso" width="56" height="32.33" patternUnits="userSpaceOnUse"><path d="M0 16.17 28 0 56 16.17 28 32.33z" fill="none" stroke="#ffffff" stroke-opacity=".045" stroke-width="1"/></pattern>
     <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
   </defs>  <!-- kleine Satelliten-Würfel (Netzwerk) -->
   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="#8b8cff" stroke-opacity=".28" stroke-width="1.5" stroke-dasharray="3 7">
+    <g stroke="#e2a65b" stroke-opacity=".28" stroke-width="1.5" stroke-dasharray="3 7">
       <path d="M862 315 1040 170M862 315 1065 430M862 315 700 500M862 315 690 140"/>
     </g>
     <g stroke="#ffffff" stroke-opacity=".5" stroke-width="2">
@@ -22,7 +22,7 @@
 
   <!-- Hauptwürfel -->
   <g transform="translate(862 315)">
-    <path d="M0 -150 130 -75 130 75 0 150 -130 75 -130 -75z" fill="#8b8cff" opacity=".55" filter="url(#soft)"/>
+    <path d="M0 -150 130 -75 130 75 0 150 -130 75 -130 -75z" fill="#e2a65b" opacity=".55" filter="url(#soft)"/>
     <path d="M0 -150 130 -75 0 0 -130 -75z" fill="url(#top)"/>
     <path d="M-130 -75 0 0 0 150 -130 75z" fill="url(#left)"/>
     <path d="M130 -75 0 0 0 150 130 75z" fill="url(#right)"/>

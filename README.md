@@ -2,10 +2,10 @@
 
 **Kostenloses Kontrollzentrum für Events, Projekte, Websites und KI – auf Deutsch, ohne Tracking, Daten in Frankfurt.**
 
-[![Live](https://img.shields.io/badge/App-öffnen-8b5cf6)](https://jrn1401.github.io/jopml-nexus/)
-[![Funktionen](https://img.shields.io/badge/Alle_Funktionen-ansehen-ec4899)](https://jrn1401.github.io/jopml-nexus/start.html)
-[![Website-Baukasten](https://img.shields.io/badge/Website--Baukasten-starten-22c55e)](https://jrn1401.github.io/jopml-nexus/bau.html)
-[![Handy-App](https://img.shields.io/badge/Handy--App-Nexus_Mobil-0ea5e9)](https://jrn1401.github.io/jopml-nexus/m.html)
+[![Live](https://img.shields.io/badge/App-öffnen-e2a65b)](https://jrn1401.github.io/jopml-nexus/)
+[![Funktionen](https://img.shields.io/badge/Alle_Funktionen-ansehen-3f3f46)](https://jrn1401.github.io/jopml-nexus/start.html)
+[![Website-Baukasten](https://img.shields.io/badge/Website--Baukasten-starten-3f3f46)](https://jrn1401.github.io/jopml-nexus/bau.html)
+[![Handy-App](https://img.shields.io/badge/Handy--App-Nexus_Mobil-3f3f46)](https://jrn1401.github.io/jopml-nexus/m.html)
 
 > Partys und Veranstaltungen durchrechnen (Break-even, Minimum/Durchschnitt/Maximum), Tickets live verfolgen,
 > Rechnungen per KI auslesen, Aufgaben im Team verteilen, Websites mit Impressum bauen – und alles per Link teilen.
@@ -27,6 +27,7 @@
 | **Projekte & Module** | Checklisten, Tabellen, Kennzahlen, Zeitleisten, Links; Module als eigene Website teilen; „Mit KI ändern“; Import aus Claude |
 | **Aufgaben & Kalender** | Eingabe in Alltagssprache („morgen 18 Uhr … !“), Erinnerungen, Kalender-Abo, KI-Priorisierung |
 | **Website-Baukasten** | Showroom mit Beispielseiten, 10 Designs, Animationen, Preise/Tickets, Team, Öffnungszeiten, Video, Karte, Kontaktformular, SEO/Google-Vorschau, automatisches Impressum & Datenschutz; herunterladen oder online stellen |
+| **Drawing Studio** | Zeichnen, Whiteboard, Workflows und Diagramme: Apple Pencil mit Handballen-Schutz, Formen, Verbindungen, Auto-Layout, Vorlagen und Komponenten, Ebenen, Seiten, Präsentieren; offline, Versionen, Sync und Teilen; Export PNG/SVG/PDF/JSON; Windows-App und MCP-Server für Claude → [DRAWING_STUDIO.md](DRAWING_STUDIO.md) |
 | **Websites** | Live-Besucher (cookiefrei), Erreichbarkeit, Netlify-Deploys, Statusseite, Kurzlinks mit QR |
 | **KI-Studio** | Projekt-Assistent mit Rechts-Check, Marketing (Plakate, Posts, Visitenkarten), Zusammenfassungen, eigene KI-Schlüssel |
 | **Recht & Formulare** | Fragen mit aktuellen Gesetzestexten, Muttizettel, Foto-Einwilligung, Hausordnung, Impressum-Generator |
