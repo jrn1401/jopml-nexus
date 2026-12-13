@@ -4,6 +4,12 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Claude-Status-Display (13.12.2026)
+
+- **`claude-display/`**: kleines Status-Display für Claude Code nach Skizze (Status, Kontingent 5 h/7 Tage, Hinweise, laufende Sitzungen, Fortschritt in Prozent). Web-Anzeige unter `claude-display/` (auch für altes Handy/Tablet), Firmware für das ESP32 „Cheap Yellow Display“ unter `claude-display/firmware/cyd`.
+- **`nexus-claude-status.mjs`**: Statuszeile + Hooks für Claude Code, schickt den Gesamtstatus als Heartbeat an die App-Zentrale.
+- **App-Zentrale:** neuer **Display-Schlüssel** (Recht `display`, nur lesen) und Endpunkt `GET nx-apps/status`. Migration `supabase/migrations/nx_claude_display.sql`; die Rotation des Verbindungsschlüssels lässt Display-Schlüssel unberührt.
+
 ## Drawing Studio: Vorschaubilder (13.12.2026)
 
 - Vorlagen und Komponenten zeigen jetzt ein kleines Vorschaubild, das aus der Vorlage selbst gezeichnet wird.
