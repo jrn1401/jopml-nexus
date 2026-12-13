@@ -197,8 +197,8 @@ test.describe("Speichern und Laden", () => {
     await page.getByRole("button", { name: /Aus Vorlage/ }).click();
     // jede Vorlage zeigt ein echtes Vorschaubild
     const thumbs = page.locator("img.ds-tpl-thumb");
-    await expect(thumbs).toHaveCount(13);
-    await expect.poll(() => thumbs.evaluateAll((a) => (a as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth > 0).length)).toBe(13);
+    await expect(thumbs).toHaveCount(16);
+    await expect.poll(() => thumbs.evaluateAll((a) => (a as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth > 0).length)).toBe(16);
     await page.screenshot({ path: "test-results/vorlagen.png" });
     await page.getByRole("button", { name: /Softwarearchitektur/ }).click();
     await waitEditor(page);
@@ -211,7 +211,7 @@ test.describe("Speichern und Laden", () => {
     await newDrawing(page);
     await page.getByRole("button", { name: "Weitere Werkzeuge" }).click();
     await page.getByRole("menuitem", { name: "Komponenten" }).click();
-    await expect.poll(() => page.locator("img.ds-tpl-thumb").evaluateAll((a) => (a as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth > 0).length)).toBeGreaterThanOrEqual(28);
+    await expect.poll(() => page.locator("img.ds-tpl-thumb").evaluateAll((a) => (a as HTMLImageElement[]).filter((i) => i.complete && i.naturalWidth > 0).length)).toBeGreaterThanOrEqual(42);
     await page.screenshot({ path: "test-results/komponenten.png" });
     await page.getByLabel("Komponente suchen").fill("daten");
     await expect(page.getByRole("button", { name: "Datenbank", exact: true })).toBeVisible();

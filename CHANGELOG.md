@@ -10,6 +10,13 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 - **`nexus-claude-status.mjs`**: Statuszeile + Hooks für Claude Code, schickt den Gesamtstatus als Heartbeat an die App-Zentrale.
 - **App-Zentrale:** neuer **Display-Schlüssel** (Recht `display`, nur lesen) und Endpunkt `GET nx-apps/status`. Migration `supabase/migrations/nx_claude_display.sql`; die Rotation des Verbindungsschlüssels lässt Display-Schlüssel unberührt.
 
+## Drawing Studio: Overlays, Mindmap-Eingabe, mehr Farben (13.12.2026)
+
+- Overlays: drei Vorlagen (Status-Display, Projekt-Overlay, App-Overlay) und 14 dunkle Overlay-Bausteine.
+- Mindmap-Eingabe: Begriffe tippen, sie werden automatisch am passenden Ast eingeordnet.
+- Erweiterte Farbpalette mit fünf Paletten, eigener Farbe und zuletzt benutzten Farben.
+- Eingefügte Texte werden auf ihre echte Breite gebracht (vorher teils abgeschnitten).
+
 ## Drawing Studio: Vorschaubilder (13.12.2026)
 
 - Vorlagen und Komponenten zeigen jetzt ein kleines Vorschaubild, das aus der Vorlage selbst gezeichnet wird.

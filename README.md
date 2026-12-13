@@ -33,6 +33,7 @@
 | **Recht & Formulare** | Fragen mit aktuellen Gesetzestexten, Muttizettel, Foto-Einwilligung, Hausordnung, Impressum-Generator |
 | **Teilen** | Links ohne Konto, Freigaben an Google-Konten, Rechte pro Bereich, eigener Überblick für Empfänger |
 | **Apps** | Eigene Apps mit Schlüssel verbinden: Status, Heartbeat, Prozesse, Logs, Daten und Befehle an einem Ort; Einbau-Prompt für Claude Code, SDK für JS/Python (`sdk/`) |
+| **KI-Netz** | KI-Anfragen an eigene PCs und einen Oracle-Server verteilen, ohne VPN; Zugang per Google + Einmal-Schlüssel; Ergebnisse verschlüsselt im Oracle-Tresor; Agenten-Schlüssel für Claude → [KI_NETZ.md](KI_NETZ.md) |
 | **Verbindungen & Geräte** | Netlify, GitHub, Vercel, Supabase, Eventfrog, Gemini, Groq, OpenAI, Anthropic; Raspberry Pi/PC mit Werten, Dateien, Hosting |
 | **Handy-App** | Nexus Mobil mit Push, Überblick des nächsten Events, Zugang für Helfer |
 

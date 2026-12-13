@@ -18,7 +18,10 @@ Weitere Dokumente:
 | Verbindungen mit Andockpunkten, Pfeilspitzen, Beschriftung; gerade/gebogen/rechtwinklig; folgen beim Verschieben | umgesetzt, E2E-getestet |
 | Diagramme: Text/Mermaid → Diagramm, Auto-Layout (unten, rechts, Baum, Mindmap), Ausrichten, Verteilen, Raster, Fangen, Hilfslinien | umgesetzt, Unit + E2E |
 | Mehrfachauswahl, Gruppieren, Kopieren/Einfügen, Duplizieren, Ebenen, Sperren, Ausblenden, Reihenfolge | umgesetzt, E2E-getestet |
-| Vorlagen (13) und Komponentenbibliothek (29 Bausteine) plus eigene Bibliothek | umgesetzt, Unit + E2E |
+| Vorlagen (16, mit Vorschaubild) und Komponentenbibliothek (42 Bausteine) plus eigene Bibliothek | umgesetzt, Unit + E2E |
+| Overlays: Vorlagen Status-Display, Projekt-Overlay, App-Overlay (Handy) und 14 dunkle Overlay-Bausteine (Status, Ring, Balken, Hinweise, Prozesse, Badges, Knöpfe …) | umgesetzt, Unit + E2E |
+| Mindmap-Eingabe: Begriffe tippen, automatische Einordnung (Wörter, Wortstämme, Termine, Beträge, Aufgaben, Fragen, Ideen; gezielt mit „A > B“ / „A: B“; Einrückung), von Hand geänderte Texte/Farben bleiben | umgesetzt, Unit + E2E. Einordnung nach Wörtern und Mustern, nicht nach Bedeutung (keine KI) |
+| Erweiterte Farbpalette: 5 Paletten (Nexus & Overlay, Kräftig, Pastell, Dunkel, Neon), eigene Farbe/Hex, zuletzt benutzt; für Fläche, Linie, Text oder neue Formen | umgesetzt, E2E-getestet |
 | Autosave lokal (IndexedDB), Absturz-Wiederherstellung, Versionen, Projekte, Vorschaubilder, Übersicht, Suche, Favoriten, Papierkorb | umgesetzt, E2E-getestet |
 | Cloud-Sync über Supabase mit Konfliktzusammenführung, Teilen (Personen, Link) | umgesetzt, Unit-getestet (Sync), RLS gegen Postgres getestet, Migration live eingespielt und Rechte live geprüft |
 | Export PNG, SVG, PDF, .nexusdraw, Excalidraw, strukturiertes JSON, Markdown; Import, Zwischenablage | umgesetzt, E2E-getestet |
@@ -34,6 +37,9 @@ Weitere Dokumente:
 - **Neue Zeichnung**: Übersicht › „Neue Zeichnung“ oder „Aus Vorlage“. Dateien über „Importieren“ (.nexusdraw, .excalidraw, JSON); Bilder auch per Drag & Drop auf die Fläche.
 - **Werkzeuge**: linke Leiste; weitere Formen, Text-zu-Diagramm, Vorlagen, Komponenten und Bibliothek hinter dem Formen-Knopf.
 - **Eigenschaften**: rechte Leiste (Farbe, Füllung, Stärke, Stil, Deckkraft, Schrift, Pfeilart, Position/Größe, Ausrichten, Ebenen, Seiten).
+- **Mindmap-Eingabe**: Formen-Knopf › „Mindmap-Eingabe“ (oder `Strg+K` › „Mindmap“). Thema der Mitte eingeben, dann Begriffe tippen und Enter – sie landen am passenden Ast. `Oberbegriff > Begriff` oder `Oberbegriff: Begriff` ordnet gezielt ein, Umschalt+Enter für mehrere Zeilen, Einrückung = Unterpunkt. Die Vorlage „Mindmap“ lässt sich genauso erweitern. „Anordnen“ ordnet nach Änderungen von Hand neu.
+- **Overlays**: Vorlagen › Overlay (Status-Display, Projekt-Overlay, App-Overlay) oder Komponenten › Overlay. Tipp: im hellen Canvas siehst du die echten Farben; der dunkle Canvas stellt Farben umgekehrt dar. Export als PNG/SVG zeigt immer die echten Farben.
+- **Farben**: rechte Leiste › Farben – Fläche/Linie/Text wählen, Farbe antippen. Ohne Auswahl gilt die Farbe für neue Formen.
 - **Befehlsmenü**: `Strg+K` (Mac `⌘K`) – alle Aktionen per Suche. Tastenkürzel: `?`.
 - **Speichern**: automatisch. `Strg+S` legt zusätzlich eine benannte Version an. Status oben links neben dem Titel.
 - **Präsentieren**: Seiten (Frames) anlegen, `Alt+P`, Pfeiltasten blättern, `Esc` beendet.

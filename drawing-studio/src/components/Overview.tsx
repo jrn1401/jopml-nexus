@@ -171,7 +171,7 @@ function textOf(d: DrawingDoc): string {
 }
 
 export function TemplateGallery({ onClose, onPick }: { onClose: () => void; onPick: (id: string) => void }) {
-  const cats = ["Diagramm", "Wireframe", "Planung"] as const;
+  const cats = ["Diagramm", "Wireframe", "Overlay", "Planung"] as const;
   return (
     <Modal title="Vorlagen" onClose={onClose} wide>
       {cats.map((c) => (

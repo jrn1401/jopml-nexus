@@ -10,6 +10,7 @@ import type { DiagramLayer } from "../core/structured.ts";
 import { addPage, align, assignLayer, autoLayout, distribute, frames, layerOf, moveLayer, renameFrame, setGeometry } from "../lib/scene.ts";
 import { actions } from "../lib/keys.ts";
 import { IconButton, Segmented, Switch, toast } from "./ui.tsx";
+import { ColorPanel } from "./Colors.tsx";
 
 type Api = ExcalidrawImperativeAPI;
 type Tab = "element" | "layers" | "pages" | "view";
@@ -56,6 +57,7 @@ function ElementTab({ api, sel, doc }: { api: Api; sel: readonly ExcalidrawEleme
         <h4>Automatisch anordnen</h4>
         <p className="ds-muted small">Ordnet alle mit Pfeilen verbundenen Formen an. Pfeile wandern mit.</p>
         {LayoutButtons}
+        <ColorPanel api={api} hasSelection={false} />
         <h4>Tipps</h4>
         <ul className="ds-tips">
           <li>Pfeil von einer Form zur anderen ziehen → die Verbindung haftet und folgt beim Verschieben.</li>
@@ -81,6 +83,7 @@ function ElementTab({ api, sel, doc }: { api: Api; sel: readonly ExcalidrawEleme
           <Num label="Winkel °" value={(one.angle * 180) / Math.PI} onCommit={(v) => setGeometry(api, one.id, { angle: (v * Math.PI) / 180 })} />
         </div>
       ) : null}
+      <ColorPanel api={api} hasSelection />
       <h4>Ebene</h4>
       <select className="ds-input" aria-label="Ebene" value={layerIds.size === 1 ? [...layerIds][0] : ""} onChange={(e) => e.target.value && assignLayer(api, real.map((x) => x.id), e.target.value)}>
         {layerIds.size !== 1 ? <option value="">– gemischt –</option> : null}

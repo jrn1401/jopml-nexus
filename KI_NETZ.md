@@ -1,0 +1,78 @@
+# KI-Netz
+
+KI-Anfragen der Creator Suite laufen über **Supabase als Empfang und Vermittlung**. Deine **PCs** und ein
+**Oracle-Server (Always Free)** holen sich die Arbeit nur ausgehend ab und rechnen mit Ollama. Oracle speichert
+alle Ergebnisse **verschlüsselt**; danach wird der Inhalt in Supabase gelöscht. Kein Rechner braucht einen offenen
+Port, deshalb ist für KI-Anfragen kein Tailscale nötig.
+
+```
+Creator Suite · KI (ki.html, Handy/PC)  ──Google-Login──►  Supabase (nx_ai_*: Schlüssel, Warteschlange)
+        ▲                                                     │  ▲
+        └────────── Ergebnis live (Realtime) ◄────────────────┘  │ holen ab / liefern (Token nxw_, nur ausgehend)
+                         ┌───────────────────────────────────────┼────────────────────┐
+                   Oracle-Server                              dein PC               weitere PCs
+            Tresor (AES-256-GCM) + kleine Modelle        große Modelle (Ollama)
+```
+
+## Teile
+
+| Datei | Zweck |
+| --- | --- |
+| `supabase/migrations/nx_ai_net.sql` | Tabellen, RPCs, RLS, Pflege-Job (mehrfach ausführbar) |
+| `ki.html`, `ki.js` | Creator Suite · KI: Google-Login, Schlüssel einlösen, Chat, Verlauf, Tresor laden |
+| `views/kinetz.js` | Nexus › KI-Netz: Zugangsschlüssel, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel |
+| `agent/ki_worker.py` | Worker für PC und Oracle (nur Standardbibliothek; Tresor braucht `cryptography`) |
+| `tools/ki-netz/setup-linux.sh` | Oracle- bzw. Linux-PC einrichten (Dienst mit Härtung) |
+| `tools/ki-netz/install-windows.ps1` | Windows-PC: Token ablegen, Worker bei Anmeldung starten |
+| `tools/ki-netz/nexus_agent.py` | Agenten-Schlüssel für Claude Code: App lesen, Manifest-Befehle schicken |
+| `supabase/tests/`, `agent/test_ki_worker.py` | SQL-Tests gegen lokales PostgreSQL, Worker-Tests |
+
+## Einrichten (Reihenfolge)
+
+1. **Migration** `supabase/migrations/nx_ai_net.sql` im SQL Editor einspielen (Projekt „jopml“).
+2. **Oracle-Server:** VM *Ampere A1* (Ubuntu 24.04, 2 OCPU/12 GB) anlegen, optional ein Block-Volume (z. B. 150 GB)
+   unter `/srv/tresor` mounten. In Nexus › KI-Netz › *Rechner hinzufügen* → Art *Oracle* → Token kopieren. Auf der VM:
+   `git clone https://github.com/jrn1401/jopml-nexus && cd jopml-nexus && sudo bash tools/ki-netz/setup-linux.sh oracle`.
+   Den angezeigten **Tresor-Schlüssel** sicher aufbewahren (z. B. Vaultwarden) – ohne ihn sind die Daten verloren.
+   In der Oracle-Konsole bleibt in der Security List nur SSH (22) offen; der Worker braucht keinen eingehenden Port.
+3. **Dein PC:** *Rechner hinzufügen* → Art *PC* → `powershell -ExecutionPolicy Bypass -File tools\ki-netz\install-windows.ps1`.
+4. **Zugang verschicken:** *Schlüssel erzeugen* → Link per WhatsApp/Mail. Die Person öffnet ihn, meldet sich mit Google
+   an, fertig. Der Schlüssel gilt einmal und gehört danach zu diesem Konto.
+
+## Ablauf und Regeln
+
+- Aufgabenarten: `chat`, `generate`, `embed` (Mitglieder) und `restore` (Tresor). Eingabe max. 64 KB, Ergebnis max. 256 KB.
+- Verteilung: höchste Priorität zuerst, dann älteste; nur an Knoten, die das Modell gemeldet haben und die Art dürfen;
+  `max_parallel` pro Knoten exakt (Zeilensperre + `SKIP LOCKED`).
+- Lease 300 s, verlängert durch Fortschritt; abgelaufen → zurück in die Warteschlange, nach 3 Versuchen *Fehler*.
+  Ohne passenden Knoten verfällt eine Aufgabe nach 24 h.
+- Oracle holt fertige Ergebnisse alle 30 s ab, verschlüsselt sie (AES-256-GCM, AAD = Aufgabe + Eigentümer) und
+  bestätigt; Supabase löscht dann Eingabe und Ergebnis. Spätestens nach 7 Tagen löscht Supabase Inhalte ohnehin.
+- Verlauf aus dem Tresor: `nx_ai_restore` legt eine `restore`-Aufgabe an; nur ein Tresor-Knoten holt sie, und er
+  gibt nur Einträge des Eigentümers heraus.
+
+## Sicherheit
+
+| Thema | Umsetzung |
+| --- | --- |
+| Anmeldung | Google über Supabase-Auth; anonyme Konten ausgeschlossen |
+| Zugangsschlüssel `nxz_` | 192 Bit Zufall, nur SHA-256 gespeichert, atomar einmal einlösbar, an `auth.uid()` gebunden, verfällt (Standard 14 Tage), 5 Fehlversuche/Stunde |
+| Link | Schlüssel steht hinter `#` (nie an Server/Logs), wird nach dem Laden aus der Adresszeile entfernt |
+| Daten | RLS: Mitglieder lesen nur eigene Aufgaben; Schreiben nur über RPCs; Tabellen für anon/authenticated gesperrt |
+| Rechenknoten `nxw_` | Token-Hash, erlaubte Arten, widerrufbar (laufende Aufgaben gehen zurück); feste Handler, keine Shell; Ollama nur 127.0.0.1 |
+| Agenten-Schlüssel `nxg_` | an eine App gebunden; Rechte *Lesen*/*Befehle*; nur `ping` + Manifest-Befehle; 20 Befehle/min; max. 90 Tage; widerrufbar |
+| Oracle | Dienst als eigener Benutzer, `ProtectSystem=strict`, nur Tresor beschreibbar; Schlüssel 0600; keine offenen Ports |
+
+## Free-Tier (Stand 13.12.2026)
+
+Supabase Free: 500 MB Datenbank, 5 GB Datenverkehr, 500.000 Edge-Function-Aufrufe (nicht genutzt: Worker sprechen
+direkt RPCs an), Pause nach 7 Tagen Inaktivität (die Worker halten das Projekt aktiv). Oracle Always Free: Ampere A1
+mit 2 OCPU/12 GB (seit 15.06.2026), 200 GB Block-Speicher, 10 TB Datenverkehr. Eine Always-Free-VM kann gestoppt
+werden, wenn sie 7 Tage kaum ausgelastet ist; gestoppt heißt nicht gelöscht – Nexus zeigt sie dann als offline.
+
+## Tests
+
+```bash
+python3 -m unittest agent/test_ki_worker.py
+sudo -u postgres bash supabase/tests/run.sh      # braucht ein lokales PostgreSQL 16+
+```
