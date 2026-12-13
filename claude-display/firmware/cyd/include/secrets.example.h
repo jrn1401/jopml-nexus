@@ -10,6 +10,8 @@
 // Echte Taster zusätzlich zum Touch (gegen GND): ← an GPIO 22, an/aus an GPIO 27, → an GPIO 35
 // (GPIO 35 braucht einen 10-kΩ-Widerstand nach 3,3 V). Stecker: P3 (GPIO 35/22) und CN1 (GPIO 27/22).
 // #define USE_BUTTONS 1
+// an/aus als rastender Wippschalter statt Taster (zusätzlich zu USE_BUTTONS):
+// #define POWER_SWITCH 1
 // Tipps landen daneben? Kalibrierung anpassen:
 // #define TOUCH_X_MIN 200
 // #define TOUCH_X_MAX 3700

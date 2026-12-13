@@ -503,6 +503,13 @@ Action readButtons() {
   uint8_t now = (digitalRead(BTN_PREV) == LOW ? 1 : 0) | (digitalRead(BTN_POWER) == LOW ? 2 : 0) | (digitalRead(BTN_NEXT) == LOW ? 4 : 0);
   uint8_t pressed = now & ~prev;
   prev = now;
+#ifdef POWER_SWITCH
+  // Wippschalter (rastend) an GPIO 27: Stellung „an“ = Kontakt geschlossen = Bildschirm an
+  static int lastSw = -1;
+  int sw = digitalRead(BTN_POWER) == LOW ? 1 : 0;
+  if (sw != lastSw) { lastSw = sw; if ((sw == 1) != screenOn) return POWER; }
+  pressed &= ~2;
+#endif
   if (!pressed || millis() - lastT < 200) return NONE;
   lastT = millis();
   if (!screenOn && !(pressed & 2)) return WAKE;
