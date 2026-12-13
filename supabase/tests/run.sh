@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Lokaler SQL-Test des KI-Netzes gegen ein frisches PostgreSQL (16+) mit Supabase-Ersatz.
+# Aufruf: bash supabase/tests/run.sh   (braucht psql/createdb; Datenbank „nx_ai_test“ wird neu angelegt)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+DB=${DB:-nx_ai_test}
+dropdb --if-exists "$DB" && createdb "$DB"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/supabase_stub.sql >/dev/null 2>&1 || { echo "Supabase-Ersatz fehlgeschlagen"; exit 1; }
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null   # mehrfach ausführbar
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_net.test.sql
