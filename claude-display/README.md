@@ -7,6 +7,10 @@ Ein kleines Display, das irgendwo steht und zeigt, was Claude Code gerade macht:
 - **Hinweise**: „Claude braucht deine Freigabe“, „Projekt X fertig nach 12 min“
 - **Laufende Prozesse**: alle offenen Claude-Code-Sitzungen mit Zustand und Fortschritt
 - **Fortschritt in Prozent**: aus der Aufgabenliste von Claude (erledigte / alle Schritte)
+- **Ausgewähltes Projekt**: „Alle Projekte“ oder ein einzelnes Projekt. Mit ← / → wechseln; Status, Hinweise, Prozesse und Fortschritt zeigen dann nur dieses Projekt. Das Kontingent gilt immer für das ganze Konto.
+- **an/aus**: Bildschirm aus (ESP32: Hintergrundlicht aus), ein Tipp schaltet wieder ein
+
+Bedienung im Browser: Knöpfe rechts, oder Pfeiltasten und Leertaste. Auf dem ESP32: Touch-Knöpfe am rechten Rand, optional echte Taster.
 
 ```
 Claude Code (PC)                       Nexus (Supabase)                  Display
@@ -54,6 +58,8 @@ Ordner `firmware/cyd` (PlatformIO, z. B. in VS Code):
    Weißes Bild oder falsche Farben? Dann ist es die Variante mit zwei USB-Buchsen: `-e cyd2usb`.
 3. Steht das Bild auf dem Kopf: in `secrets.h` `#define SCREEN_ROTATION 3`.
 
+Echte Taster (optional): in `secrets.h` `#define USE_BUTTONS 1`, Taster gegen GND an GPIO 22 (←), 27 (an/aus) und 35 (→). GPIO 35 braucht einen 10-kΩ-Widerstand nach 3,3 V. Die Pins liegen an den Steckern P3 und CN1 (JST 1,25 mm).
+
 Die RGB-LED auf der Rückseite: blau = arbeitet, gelb blinkend = wartet auf dich, grün = fertig, rot = keine Verbindung.
 Das Gerät fragt alle 10 Sekunden ab und zeichnet nur neu, wenn sich etwas geändert hat.
 
@@ -63,3 +69,16 @@ Das Gerät fragt alle 10 Sekunden ab und zeichnet nur neu, wenn sich etwas geän
 - Das Display nutzt einen eigenen Display-Schlüssel mit dem einzigen Recht `display`: nur `GET /status`, kein Anmelden, kein Senden, keine Befehle. Widerrufen unter App › Schlüssel.
 - Die Firmware prüft das TLS-Zertifikat nicht (`setInsecure`), weil der Schlüssel nur lesen kann. Wer das will, setzt ein Root-Zertifikat mit `client.setCACert()`.
 - Gesendet werden keine Dateiinhalte und keine Antworten von Claude, nur Projektname, Kennzahlen und (abschaltbar) Prompt-Anfang und Werkzeug.
+
+## Einkaufsliste
+
+| Teil | Suchbegriff | Pflicht? |
+|---|---|---|
+| Display-Board 2,8" mit Touch | `ESP32-2432S028R` | ja |
+| USB-Datenkabel (Micro-USB, bei Zweifach-USB-Variante USB-C) | `Micro USB Datenkabel` | ja, falls nicht dabei |
+| USB-Netzteil 5 V | `USB Netzteil 5V 1A` | ja, falls keins da |
+| Gehäuse/Ständer | `ESP32-2432S028R Gehäuse` | nein |
+| Taster 12 mm (für ← und →) | `Drucktaster 12mm Arduino` | nein |
+| Wipp-/Kippschalter oder dritter Taster für an/aus | `Mini Wippschalter` | nein |
+| JST-1,25-mm-Kabel 4-polig | `JST 1.25mm 4 Pin Kabel` | nein (oft beim Board dabei) |
+| Widerstand 10 kΩ (für GPIO 35) | `Widerstand 10k Sortiment` | nur mit echten Tastern |

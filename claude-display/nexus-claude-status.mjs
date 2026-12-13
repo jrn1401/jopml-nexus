@@ -148,14 +148,14 @@ function applyHook(ev, cfg) {
         if (s.state !== "fertig") s.state = "bereit";
       } else {
         s.state = "wartet"; s.waiting = msg;
-        queueEvent("warn", `${s.project || "Claude"}: ${msg}`, "claude");
+        queueEvent("warn", `${s.name || s.project || "Claude"}: ${msg}`, "claude");
       }
       break;
     }
     case "Stop":
       if (s.state === "arbeitet" || s.state === "wartet") {
         const mins = s.started_task ? Math.round((now() - s.started_task) / 60000) : null;
-        queueEvent("info", `${s.project || "Claude"} fertig${mins != null ? ` nach ${mins} min` : ""}${s.task ? `: ${s.task}` : ""}`, "claude");
+        queueEvent("info", `${s.name || s.project || "Claude"} fertig${mins != null ? ` nach ${mins} min` : ""}${s.task ? `: ${s.task}` : ""}`, "claude");
       }
       s.state = "fertig"; s.tool = null; s.waiting = null; s.finished = now();
       break;
@@ -235,9 +235,11 @@ export function buildStatus(sessions, t = now()) {
     task_started: main?.started_task ? new Date(main.started_task).toISOString() : null,
   };
   const processes = live.slice(0, 12).map((s) => ({
-    name: label(s), status: s.state, task: s.task || null, tool: s.state === "arbeitet" ? s.tool || null : null,
+    name: label(s), project: s.project || label(s), status: s.state, task: s.task || null, tool: s.state === "arbeitet" ? s.tool || null : null,
     progress: pct(s.todos), todo: s.todos ? `${s.todos.done}/${s.todos.total}` : null, model: s.model || null,
-    context_pct: s.context_pct ?? null, updated: new Date(s.updated || t).toISOString(),
+    todo_current: s.todos?.current || null, waiting_for: s.state === "wartet" ? s.waiting || null : null,
+    context_pct: s.context_pct ?? null, cost_usd: s.cost_usd ?? null,
+    task_started: s.started_task ? new Date(s.started_task).toISOString() : null, updated: new Date(s.updated || t).toISOString(),
   }));
   const status = waiting ? "warnung" : "online";
   const status_text = main

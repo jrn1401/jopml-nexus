@@ -19,13 +19,27 @@
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 400 2.2vmin/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
   .screen { position: fixed; inset: 0; padding: var(--gap); display: grid; gap: var(--gap);
-    grid-template-columns: 1fr 1.5fr 1.5fr; grid-template-rows: auto 1fr auto; grid-template-areas: "status notes procs" "quota notes procs" "bar bar bar"; }
+    grid-template-columns: 1fr 1.5fr 1.5fr auto; grid-template-rows: auto 1fr auto; grid-template-areas: "status sel procs btns" "quota notes procs btns" "bar bar bar btns"; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 1.6vmin 1.8vmin; min-height: 0; min-width: 0; overflow: hidden; display: flex; flex-direction: column; }
   h2 { margin: 0 0 1vmin; font-size: 1.7vmin; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 1vmin; }
   h2 small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--faint); }
   .status { grid-area: status; }
   .quota { grid-area: quota; }
   .notes { grid-area: notes; }
+  .sel { grid-area: sel; justify-content: center; }
+  .sel .pname { font-size: 3vmin; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sel .pmeta { color: var(--muted); margin-top: .5vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dots { display: flex; gap: .7vmin; margin-top: 1vmin; flex-wrap: wrap; }
+  .dots i { width: 1.1vmin; height: 1.1vmin; border-radius: 50%; background: #2f323b; }
+  .dots i.on { background: var(--acc); }
+  .btns { grid-area: btns; display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: var(--gap); padding: 1.4vmin 1vmin; }
+  .btns button { font: inherit; color: var(--text); background: #1f2128; border: 1px solid var(--line); cursor: pointer; width: 8.5vmin; min-width: 44px; display: grid; place-items: center; }
+  .btns button:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  .btns .nav { height: 8.5vmin; min-height: 44px; border-radius: 50%; font-size: 3.6vmin; }
+  .btns .power { border-radius: 1.2vmin; overflow: hidden; padding: 0; height: 22vmin; grid-template-rows: 1fr 1fr; }
+  .btns .power span { display: grid; place-items: center; width: 100%; height: 100%; font-size: 2vmin; color: var(--muted); }
+  .btns .power span.on { background: var(--acc); color: #1a1408; font-weight: 650; }
+  .off { position: fixed; inset: 0; background: #000; display: grid; place-items: center; color: #333; font-size: 2vmin; cursor: pointer; z-index: 5; }
   .procs { grid-area: procs; }
   .bar { grid-area: bar; padding: 1.2vmin 1.8vmin; }
   .state { display: flex; align-items: center; gap: 1.2vmin; font-size: 3.4vmin; font-weight: 650; }
@@ -92,7 +106,9 @@
   @media (orientation: portrait) {
     html, body { font-size: 2.6vmin; overflow: auto; }
     .screen { position: static; min-height: 100%; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto minmax(30vh, auto) auto;
-      grid-template-areas: "status quota" "bar bar" "notes notes" "procs procs"; }
+      grid-template-areas: "status quota" "sel sel" "bar bar" "notes notes" "procs procs" "btns btns"; grid-template-rows: none; }
+    .btns { flex-direction: row; }
+    .btns .power { height: auto; grid-template-rows: none; grid-template-columns: 1fr 1fr; width: 30vmin; }
   }
 </style>
 </head>
@@ -118,6 +134,12 @@
     <div class="sep"></div>
     <div class="rows" id="qrows"></div>
   </section>
+  <section class="card sel">
+    <h2>Ausgewähltes Projekt <small id="selPos"></small></h2>
+    <div class="pname" id="selName">Alle Projekte</div>
+    <div class="pmeta" id="selMeta"></div>
+    <div class="dots" id="selDots"></div>
+  </section>
   <section class="card notes">
     <h2>Hinweise <small id="notesCount"></small></h2>
     <div class="list" id="notes"></div>
@@ -126,12 +148,18 @@
     <h2>Laufende Prozesse <small id="procCount"></small></h2>
     <div class="list" id="procs"></div>
   </section>
+  <nav class="card btns" aria-label="Steuerung">
+    <button class="nav" id="prev" title="Vorheriges Projekt (←)" aria-label="Vorheriges Projekt">←</button>
+    <button class="power" id="power" title="Anzeige an/aus (Leertaste)" aria-label="Anzeige an oder aus"><span class="on">an</span><span>aus</span></button>
+    <button class="nav" id="next" title="Nächstes Projekt (→)" aria-label="Nächstes Projekt">→</button>
+  </nav>
   <section class="card bar">
     <div class="head"><span class="what" id="barText">–</span><span class="pct" id="barPct"></span></div>
     <div class="track"><div class="fill idle" id="fill"></div></div>
   </section>
 </main>
 <div class="foot" id="foot"></div>
+<div class="off" id="off" hidden>Anzeige aus · tippen zum Einschalten</div>
 <div class="setup" id="setup" hidden>
   <form id="setupForm">
     <h1 style="margin:0">Claude-Status-Display</h1>
@@ -174,11 +202,11 @@ function demoData() {
     state: "arbeitet", project: "creator-suite", task: "Statusanzeige für das Display bauen und testen", tool: "Bash: npm test",
     progress: 57, todo_done: 4, todo_total: 7, todo_current: "Web-Anzeige nach Skizze bauen", model: "Opus", context_pct: 41,
     quota_5h: 34, quota_5h_reset: iso(132), quota_7d: 18, quota_7d_reset: iso(60 * 70), cost_usd: 3.42,
-    sessions: 3, sessions_working: 2, sessions_waiting: 1, task_started: iso(-14) },
+    sessions: 3, sessions_working: 1, sessions_waiting: 1, task_started: iso(-14) },
     processes: [
-      { name: "creator-suite", status: "arbeitet", task: "Statusanzeige bauen", tool: "Bash: npm test", progress: 57, todo: "4/7", context_pct: 41, updated: iso(-0.2) },
-      { name: "jopml-nexus", status: "wartet", task: "Migration prüfen", tool: null, progress: 80, todo: "4/5", context_pct: 63, updated: iso(-2) },
-      { name: "homelab-kit", status: "fertig", task: "Bootstrap für Pi", tool: null, progress: 100, todo: "6/6", context_pct: 22, updated: iso(-25) },
+      { name: "creator-suite", project: "creator-suite", status: "arbeitet", task: "Statusanzeige bauen", tool: "Bash: npm test", progress: 57, todo: "4/7", todo_current: "Web-Anzeige nach Skizze bauen", model: "Opus", context_pct: 41, cost_usd: 2.1, updated: iso(-0.2) },
+      { name: "jopml-nexus", project: "jopml-nexus", status: "wartet", task: "Migration prüfen", tool: null, waiting_for: "Claude needs your permission to use Bash", progress: 80, todo: "4/5", todo_current: "Migration einspielen", model: "Opus", context_pct: 63, cost_usd: 0.9, updated: iso(-2) },
+      { name: "homelab-kit", project: "homelab-kit", status: "fertig", task: "Bootstrap für Pi", tool: null, progress: 100, todo: "6/6", model: "Sonnet", context_pct: 22, cost_usd: 0.42, updated: iso(-25) },
     ],
     logs: [
       { at: iso(-2), level: "warn", message: "jopml-nexus: Claude needs your permission to use Bash" },
@@ -187,7 +215,60 @@ function demoData() {
     ] };
 }
 
-function render(d) {
+// ---------- Projektwahl: null = alle Projekte ----------
+let last = null;
+let sel = null;
+try { sel = localStorage.getItem("nx_display_project") || null; } catch { sel = null; }
+const projOf = (p) => p.project || p.name;
+const RANK = { wartet: 0, arbeitet: 1, bereit: 2, fertig: 3 };
+function projects(d) {
+  const seen = [];
+  for (const p of (d.processes || [])) if (!seen.includes(projOf(p))) seen.push(projOf(p));
+  return seen;
+}
+function view(d) {
+  if (!sel) return d;
+  const ps = (d.processes || []).filter((p) => projOf(p) === sel)
+    .sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9) || Date.parse(b.updated) - Date.parse(a.updated));
+  const main = ps[0];
+  const names = ps.map((p) => p.name);
+  const [dn, tt] = (main?.todo || "").split("/").map(Number);
+  const m = { ...(d.metrics || {}),
+    state: main ? main.status : "bereit", project: sel, task: main?.task || null, tool: main?.tool || null,
+    waiting_for: main?.waiting_for || null, progress: main?.progress ?? null, todo_done: main?.todo ? dn : null,
+    todo_total: main?.todo ? tt : null, todo_current: main?.todo_current || null, model: main?.model || null,
+    context_pct: main?.context_pct ?? null, cost_usd: ps.reduce((a, p) => a + (p.cost_usd || 0), 0),
+    sessions_working: ps.filter((p) => p.status === "arbeitet").length,
+    sessions_waiting: ps.filter((p) => p.status === "wartet").length };
+  const logs = (d.logs || []).filter((l) => names.some((n) => String(l.message).startsWith(n)));
+  return { ...d, metrics: m, processes: ps, logs };
+}
+function step(dir) {
+  const list = [null, ...(last ? projects(last) : [])];
+  const i = Math.max(0, list.indexOf(sel));
+  sel = list[(i + dir + list.length) % list.length];
+  try { sel ? localStorage.setItem("nx_display_project", sel) : localStorage.removeItem("nx_display_project"); } catch { /* egal */ }
+  if (last) render(last);
+}
+function renderSel(d) {
+  const list = projects(d);
+  if (sel && !list.includes(sel)) list.push(sel);
+  const all = [null, ...list];
+  const i = Math.max(0, all.indexOf(sel));
+  $("selPos").textContent = `${i + 1} / ${all.length}`;
+  $("selName").textContent = sel || "Alle Projekte";
+  const ps = sel ? (d.processes || []).filter((p) => projOf(p) === sel) : (d.processes || []);
+  const w = ps.filter((p) => p.status === "arbeitet").length, wa = ps.filter((p) => p.status === "wartet").length;
+  $("selMeta").textContent = ps.length
+    ? [`${ps.length} ${ps.length === 1 ? "Sitzung" : "Sitzungen"}`, w ? `${w} arbeitet` : null, wa ? `${wa} wartet` : null].filter(Boolean).join(" · ")
+    : "keine offene Sitzung";
+  $("selDots").innerHTML = all.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+}
+
+function render(full) {
+  last = full;
+  renderSel(full);
+  const d = view(full);
   const m = d.metrics || {};
   const st = d.status === "offline" ? "offline" : (m.state || "bereit");
   $("dot").className = "dot " + st;
@@ -277,6 +358,20 @@ $("setupForm").addEventListener("submit", (e) => {
   location.reload();
 });
 window.addEventListener("hashchange", () => location.reload());
+$("prev").addEventListener("click", () => step(-1));
+$("next").addEventListener("click", () => step(1));
+function power(on) {
+  $("off").hidden = on;
+  $("power").children[0].className = on ? "on" : "";
+  $("power").children[1].className = on ? "" : "on";
+}
+$("power").addEventListener("click", () => power(false));
+$("off").addEventListener("click", () => power(true));
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") step(-1);
+  else if (e.key === "ArrowRight") step(1);
+  else if (e.key === " ") { e.preventDefault(); power(!$("off").hidden); }
+});
 if (demo || key) { $("screen").hidden = false; tick(); } else showSetup();
 // Bildschirm wach halten, wo erlaubt (Tablet/Handy)
 if (navigator.wakeLock) { const lock = () => navigator.wakeLock.request("screen").catch(() => {}); lock(); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && lock()); }
