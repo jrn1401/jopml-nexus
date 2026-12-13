@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-export type El = { id: string; type: string; x: number; y: number; width: number; height: number; isDeleted?: boolean; groupIds: string[]; opacity: number; locked: boolean; text?: string; customData?: Record<string, unknown>; startBinding?: { elementId: string } | null; endBinding?: { elementId: string } | null; points?: [number, number][]; boundElements?: { id: string; type: string }[] | null; frameId?: string | null };
+export type El = { id: string; type: string; x: number; y: number; width: number; height: number; isDeleted?: boolean; groupIds: string[]; opacity: number; locked: boolean; text?: string; customData?: Record<string, unknown>; startBinding?: { elementId: string } | null; endBinding?: { elementId: string } | null; points?: [number, number][]; boundElements?: { id: string; type: string }[] | null; frameId?: string | null; backgroundColor?: string; strokeColor?: string; containerId?: string | null };
 
 export async function prepare(page: Page) {
   await page.addInitScript(() => {

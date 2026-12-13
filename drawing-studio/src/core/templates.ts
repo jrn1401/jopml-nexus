@@ -1,12 +1,14 @@
 // Vorlagenbibliothek. Jede Vorlage ist ein nexus-diagram (strukturiert) und wird beim Einfügen
 // in normale, voll bearbeitbare Excalidraw-Elemente umgewandelt.
+import { appOverlay, projectOverlay, statusDisplay, withIds } from "./overlay.ts";
+import { mindMapFromOutline, mindMapToDiagram } from "./mindmap.ts";
 import type { DiagramConnection, DiagramElement, DiagramStyle, NexusDiagram } from "./structured.ts";
 import { parseDsl } from "./dsl.ts";
 
 export interface Template {
   id: string;
   name: string;
-  category: "Wireframe" | "Diagramm" | "Planung";
+  category: "Wireframe" | "Diagramm" | "Planung" | "Overlay";
   description: string;
   build: () => Partial<NexusDiagram> & { elements: DiagramElement[] };
 }
@@ -146,18 +148,18 @@ function decisionTree() {
 }
 
 function mindmap() {
-  return parseDsl(`layout: mindmap
-- ((Projektidee))
-  - Ziele
-    - Kurzfristig
-    - Langfristig
-  - Zielgruppe
-  - Funktionen
-    - Muss
-    - Kann
-  - Technik
-  - Zeitplan
-  - Risiken`).diagram;
+  // als „lebende“ Mindmap: lässt sich danach über die Mindmap-Eingabe erweitern
+  return mindMapToDiagram(mindMapFromOutline(`Projektidee
+- Ziele
+  - Kurzfristig
+  - Langfristig
+- Zielgruppe
+- Funktionen
+  - Muss
+  - Kann
+- Technik
+- Zeitplan
+- Risiken`));
 }
 
 function projectPlan() {
@@ -216,6 +218,9 @@ export const TEMPLATES: Template[] = [
   { id: "app", name: "App-Wireframe", category: "Wireframe", description: "Zwei Handy-Bildschirme mit Übergang", build: tag(appWireframe) },
   { id: "login", name: "Login-Seite", category: "Wireframe", description: "Anmeldeformular mit Google-Knopf", build: tag(loginPage) },
   { id: "dashboard", name: "Dashboard", category: "Wireframe", description: "Navigation, Kennzahlen, Diagramm, Tabelle", build: tag(dashboard) },
+  { id: "status-display", name: "Status-Display", category: "Overlay", description: "Dunkle Statusanzeige: Status, Projekt, Kontingent, Hinweise, Prozesse, Fortschritt", build: () => ({ elements: withIds("sd", statusDisplay()) }) },
+  { id: "project-overlay", name: "Projekt-Overlay", category: "Overlay", description: "Projekt auf einen Blick: Fortschritt, Aufgaben, Termine, Budget", build: () => ({ elements: withIds("po", projectOverlay()) }) },
+  { id: "app-overlay", name: "App-Overlay (Handy)", category: "Overlay", description: "Dunkler Handy-Bildschirm mit Ring, Status und Prozessen", build: () => ({ elements: withIds("ao", appOverlay()) }) },
   { id: "plan", name: "Projektplanung", category: "Planung", description: "Kanban mit Haftnotizen und Zeitleiste", build: tag(projectPlan) },
 ];
 
