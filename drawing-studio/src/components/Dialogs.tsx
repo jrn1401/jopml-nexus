@@ -19,6 +19,7 @@ import { insertSkeleton } from "../lib/scene.ts";
 import type { LayoutMode } from "../core/layout.ts";
 import { checkForUpdate } from "../lib/updates.ts";
 import { COMPONENT_CATEGORIES, searchComponents } from "../core/components.ts";
+import { componentPreview } from "../lib/previews.ts";
 
 type Api = ExcalidrawImperativeAPI;
 
@@ -357,7 +358,7 @@ export function ComponentsDialog({ onClose, onPick }: { onClose: () => void; onP
           <section key={c} className="ds-tpl-section">
             <h3>{c}</h3>
             <div className="ds-tpl-grid">
-              {items.map((x) => <button key={x.id} type="button" className="ds-tpl" onClick={() => onPick(x.id)}><strong>{x.name}</strong></button>)}
+              {items.map((x) => <button key={x.id} type="button" className="ds-tpl" onClick={() => onPick(x.id)}><img className="ds-tpl-thumb is-small" src={componentPreview(x.id)} alt="" draggable={false} /><strong>{x.name}</strong></button>)}
             </div>
           </section>
         );

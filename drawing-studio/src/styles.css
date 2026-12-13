@@ -242,6 +242,11 @@ select.ds-input, .ds-chips select { appearance: none; padding-right: 28px; backg
   background: var(--ds-s2); border: 1px solid var(--ds-line); border-radius: var(--ds-radius); color: var(--ds-text);
 }
 .ds-tpl span { font-size: 12.5px; color: var(--ds-muted); }
+.ds-tpl-thumb {
+  display: block; width: 100%; height: 120px; object-fit: contain; margin-bottom: 6px;
+  background: #ffffff; border-radius: calc(var(--ds-radius) - 2px); border: 1px solid var(--ds-line);
+}
+.ds-tpl-thumb.is-small { height: 72px; }
 .ds-tpl:hover { border-color: var(--ds-accent); background: var(--ds-s3); }
 
 /* ------------------------------------------------------------ Toasts */
