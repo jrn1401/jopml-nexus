@@ -6,11 +6,16 @@ Schlüssel: Umgebungsvariable NEXUS_AGENT_KEY (nxg_…, in Nexus › KI-Netz ›
   python3 tools/ki-netz/nexus_agent.py logs [anzahl]     # letzte Logs
   python3 tools/ki-netz/nexus_agent.py data              # gespeicherte Daten der App
   python3 tools/ki-netz/nexus_agent.py command <befehl> ['{"json":"parameter"}']   # nur Befehle aus dem Manifest
+  python3 tools/ki-netz/nexus_agent.py note "Text" [--to claude-chat] [--ref "PR #12"]  # Nachricht an die andere Claude-Sitzung
+  python3 tools/ki-netz/nexus_agent.py notes [--since 2026-12-13T12:00] [--for claude-code]  # Nachrichten lesen
+  python3 tools/ki-netz/nexus_agent.py watch [--for claude-code]   # neue Nachrichten alle 30 s anzeigen (Strg+C beendet)
+Absender: Umgebungsvariable NEXUS_AGENT_FROM (Standard: claude-code).
 Der Schlüssel kann nichts löschen, keine Schlüssel erzeugen und keine Shell-Befehle ausführen.
 """
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -33,6 +38,24 @@ def rpc(fn, **p):
         sys.exit(f"Fehler {e.code}: {json.loads(e.read() or b'{}').get('message', '')}")
 
 
+def opts(a):
+    """Trennt Text-Argumente von --schalter wert."""
+    rest, o, i = [], {}, 0
+    while i < len(a):
+        if a[i].startswith("--") and i + 1 < len(a):
+            o[a[i][2:]] = a[i + 1]; i += 2
+        else:
+            rest.append(a[i]); i += 1
+    return rest, o
+
+
+def show(notes):
+    for n in notes:
+        to = f" → {n['to']}" if n.get("to") else ""
+        ref = f" [{n['ref']}]" if n.get("ref") else ""
+        print(f"{n['at'][:19]} {n.get('from') or '?'}{to}{ref}: {n['message']}")
+
+
 def main(a):
     if not a or a[0] in ("-h", "--help"):
         print(__doc__); return
@@ -50,6 +73,22 @@ def main(a):
     elif a[0] == "command" and len(a) >= 2:
         params = json.loads(a[2]) if len(a) > 2 else {}
         print("Befehl eingereiht:", rpc("nx_ai_agent_command", p_action=a[1], p_params=params))
+    elif a[0] == "note" and len(a) >= 2:
+        rest, o = opts(a[1:])
+        nid = rpc("nx_ai_agent_note", p_message=" ".join(rest), p_from=os.environ.get("NEXUS_AGENT_FROM", "claude-code"),
+                  p_to=o.get("to"), p_ref=o.get("ref"))
+        print("Notiz gesendet:", nid)
+    elif a[0] in ("notes", "watch"):
+        _, o = opts(a[1:])
+        since = o.get("since")
+        while True:
+            notes = rpc("nx_ai_agent_notes", p_since=since, p_for=o.get("for"), p_limit=int(o.get("limit", 50)))
+            show(notes)
+            if a[0] == "notes":
+                return
+            if notes:
+                since = notes[-1]["at"]
+            time.sleep(30)
     else:
         sys.exit(__doc__)
 
