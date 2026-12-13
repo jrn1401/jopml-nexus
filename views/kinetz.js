@@ -44,12 +44,13 @@ async function myApps() {
   try { return await q(sb.from("nx_apps").select("id,name").order("name")); } catch { return []; }
 }
 
-// Einmal-Anzeige eines Geheimnisses mit Kopieren
-function secretBox(title, value, extra = []) {
+// Einmal-Anzeige eines Geheimnisses mit Kopieren. Neu laden erst beim Schließen: Ein Neuaufbau der Seite
+// schließt alle offenen Fenster – sonst verschwände der Schlüssel, bevor man ihn sieht.
+function secretBox(title, value, extra = [], onClose = reload) {
   modal(title, h("div.stack", { style: { gap: "10px" } },
     h("div.banner.warn", "Wird nur jetzt angezeigt. Nexus speichert nur einen Hash."),
     h("div.row", { style: { gap: "6px" } }, h("input.input", { value, readonly: true, style: { fontFamily: "monospace" }, onfocus: (e) => e.target.select() }),
-      h("button.btn", { onclick: () => copyText(value) }, "Kopieren")), ...extra));
+      h("button.btn", { onclick: () => copyText(value) }, "Kopieren")), ...extra), { onClose });
 }
 
 // ---------------- Zugangsschlüssel ----------------
@@ -70,7 +71,6 @@ function invites(list) {
         h("a.btn", { href: `mailto:?subject=${encodeURIComponent("Dein Zugang zu Creator Suite · KI")}&body=${encodeURIComponent(text)}` }, "E-Mail")),
       h("p.faint", { style: { margin: 0, fontSize: "12px" } }, "Der Schlüssel steht hinter dem #. Dieser Teil wird nie an einen Server geschickt."),
     ]);
-    reload();
   }, { submit: "Erzeugen" });
   const state = (i) => i.revoked_at ? h("span.badge.b-idle", "Zurückgezogen") : i.redeemed_at ? h("span.badge.b-ok", `Eingelöst · ${i.redeemed_by_email || "Konto"}`)
     : new Date(i.expires_at) < new Date() ? h("span.badge.b-idle", "Abgelaufen") : h("span.badge.b-warn", `Offen bis ${fmtDateTime(i.expires_at)}`);
@@ -113,7 +113,6 @@ function workers(list) {
         : "Windows:  powershell -ExecutionPolicy Bypass -File tools\\ki-netz\\install-windows.ps1\nLinux:    sudo bash tools/ki-netz/setup-linux.sh pc"),
       h("p.faint", { style: { margin: 0, fontSize: "12px" } }, "Das Skript fragt nach dem Token (unsichtbare Eingabe) und legt es nur lokal ab."),
     ]);
-    reload();
   }, { submit: "Token erzeugen" });
   return card([h("h3", icon("cpu"), "Rechenknoten"), h("button.btn.primary.sm", { onclick: create }, icon("plus"), "Rechner hinzufügen")],
     list.length ? h("div.table-wrap", h("table.table", h("thead", h("tr", h("th", "Rechner"), h("th", "Status"), h("th", "Modelle"), h("th", "Kann"), h("th", ""))),
@@ -162,8 +161,7 @@ function agentKeys(apps) {
         h("p", { style: { margin: 0 } }, "Gib ihn Claude im Chat und der Claude-Code-Sitzung (dort als Umgebungsvariable NEXUS_AGENT_KEY, nie ins Repo). Er kann nichts löschen, keine Schlüssel erzeugen und keine Shell-Befehle ausführen."),
         h("pre.code", { style: { whiteSpace: "pre-wrap" } }, snippet),
         h("button.btn.sm", { onclick: () => copyText(snippet) }, "Anleitung kopieren"),
-      ]);
-      load();
+      ], load);
     }, { submit: "Erzeugen" });
   };
   load();
