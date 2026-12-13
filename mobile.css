@@ -1,5 +1,5 @@
 /* Nexus Mobil – eigene, ruhige Handy-Oberfläche. Farbe kommt aus dem Titelbild (--m-accent). */
-:root { --m-accent: #8b8cff; }
+:root { --m-accent: #e2a65b; }
 .m-body { background: var(--bg); overscroll-behavior: none; }
 .m-app { min-height: 100dvh; display: flex; flex-direction: column; }
 .m-main { flex: 1; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }

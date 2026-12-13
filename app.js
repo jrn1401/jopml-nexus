@@ -17,7 +17,7 @@ const ROUTES = [
   [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"],
 ];
 const NAV_GROUPS = [
-  ["Übersicht", [["#/", "dashboard", "Dashboard"], ["#/apps", "box", "Apps"], ["#/studio", "sparkles", "KI-Studio"], ["#/recht", "book", "Recht & Formulare"]]],
+  ["Übersicht", [["#/", "dashboard", "Dashboard"], ["#/apps", "box", "Apps"], ["#/studio", "sparkles", "KI-Studio"], ["draw/", "draw", "Drawing Studio"], ["#/recht", "book", "Recht & Formulare"]]],
   ["Planung", [["#/tasks", "check", "Aufgaben"], ["#/schule", "book", "Schule"], ["#/events", "calendar", "Events"], ["#/projects", "folder", "Projekte"], ["#/files", "file", "Dateien"], ["#/shares", "users", "Teilen & Team"]]],
   ["Online", [["#/web", "globe", "Websites"], ["#/links", "link", "Marketing-Links"], ["#/jopml", "layers", "JOPML"]]],
   ["Geräte", [["#/servers", "server", "Geräte & Server"], ["#/hosting", "rocket", "Hosting"]]],
@@ -401,7 +401,7 @@ function openSearch() {
     });
     res.querySelector(".res.on")?.scrollIntoView({ block: "nearest" });
   };
-  const pick = (i) => { const it = items[i]; if (!it) return; ov.remove(); if (it.run) it.run(); else location.hash = it.route; };
+  const pick = (i) => { const it = items[i]; if (!it) return; ov.remove(); if (it.run) it.run(); else if (it.route.startsWith("#")) location.hash = it.route; else location.href = it.route; };
   const search = debounce(async () => {
     const qtxt = inp.value.trim();
     const pg = [...pages, ...acts].filter((p) => p.title.toLowerCase().includes(qtxt.toLowerCase()));

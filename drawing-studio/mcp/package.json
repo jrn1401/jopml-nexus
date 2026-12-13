@@ -1,0 +1,18 @@
+{
+  "name": "nexus-drawing-mcp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MCP-Server für Nexus Drawing Studio: Zeichnungen auflisten, lesen, analysieren, exportieren und (optional) erstellen.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.18" },
+  "bin": { "nexus-drawing-mcp": "src/server.ts" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

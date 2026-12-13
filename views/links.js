@@ -62,7 +62,7 @@ export default async function linksView() {
     modal(`QR-Code: ${l.label || l.slug}`, h("div.stack", box, h("p.faint", { style: { fontSize: "12.5px", margin: 0, wordBreak: "break-all" } }, shortUrl(l.slug))), {
       foot: [h("button.btn.primary", { onclick: () => { const c = box.querySelector("canvas"); if (!c) return; const a = document.createElement("a"); a.download = `qr-${l.slug}.png`; a.href = c.toDataURL("image/png"); a.click(); } }, icon("download"), "Als Bild speichern")] });
     try {
-      const QR = (await import("https://cdn.jsdelivr.net/npm/qrcode@1.5.4/+esm")).default;
+      const QR = (await import("../vendor/qrcode-1.5.4.js")).default;
       const canvas = document.createElement("canvas");
       await QR.toCanvas(canvas, shortUrl(l.slug), { width: 320, margin: 2, errorCorrectionLevel: "M" });
       clear(box, canvas);
