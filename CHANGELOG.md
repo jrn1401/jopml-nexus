@@ -4,6 +4,10 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio: Schreibprobe (13.12.2026)
+
+- Neue Seite „Schreibprobe“ (aus dem Artefakt „Schreibprobe – Aufgaben auf dem iPad“): zufällige Schreibaufgaben, Pencil mit Druck und Handballen-Schutz, Speichern als Zeichnung (Nexus-Abgleich), Export PDF, HTML, PNG und „Für Claude“ (JSON). PDF ohne CDN-Bibliothek.
+
 ## Drawing Studio: Overlays, Mindmap-Eingabe, mehr Farben (13.12.2026)
 
 - Overlays: drei Vorlagen (Status-Display, Projekt-Overlay, App-Overlay) und 14 dunkle Overlay-Bausteine.
