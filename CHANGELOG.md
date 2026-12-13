@@ -4,6 +4,13 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio: Overlays, Mindmap-Eingabe, mehr Farben (13.12.2026)
+
+- Overlays: drei Vorlagen (Status-Display, Projekt-Overlay, App-Overlay) und 14 dunkle Overlay-Bausteine.
+- Mindmap-Eingabe: Begriffe tippen, sie werden automatisch am passenden Ast eingeordnet.
+- Erweiterte Farbpalette mit fünf Paletten, eigener Farbe und zuletzt benutzten Farben.
+- Eingefügte Texte werden auf ihre echte Breite gebracht (vorher teils abgeschnitten).
+
 ## Drawing Studio: Vorschaubilder (13.12.2026)
 
 - Vorlagen und Komponenten zeigen jetzt ein kleines Vorschaubild, das aus der Vorlage selbst gezeichnet wird.

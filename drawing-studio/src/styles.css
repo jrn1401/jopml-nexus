@@ -568,3 +568,36 @@ select.ds-input, .ds-chips select { appearance: none; padding-right: 28px; backg
   .ds-title { width: auto; flex: 1 1 60px; min-width: 50px; }
   .ds-top .ds-spacer { display: none; }
 }
+
+/* Mindmap-Eingabe (schwebt unten über der Arbeitsfläche) */
+.ds-mm {
+  position: absolute; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20;
+  width: min(560px, calc(100% - 24px)); display: grid; gap: 8px; padding: 10px 12px 12px;
+  background: var(--ds-s2); border: 1px solid var(--ds-line-2); border-radius: var(--ds-radius); box-shadow: var(--ds-shadow); color: var(--ds-text);
+}
+.ds-mm-head { display: flex; align-items: center; gap: 8px; color: var(--ds-accent); }
+.ds-mm-select { flex: 1 1 auto; min-width: 0; height: 32px; }
+.ds-mm-tidy { height: 32px; padding: 0 10px; }
+.ds-mm-row { display: flex; gap: 8px; align-items: flex-end; }
+.ds-mm-text { flex: 1 1 auto; resize: none; min-height: 40px; line-height: 1.4; padding-top: 9px; font: inherit; }
+.ds-mm-row .ds-btn { height: 40px; flex: none; }
+.ds-mm-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 13px; color: var(--ds-muted); }
+.ds-mm-log b { color: var(--ds-text); font-weight: 600; }
+.ds-mm-log small { color: var(--ds-faint); margin-left: 6px; }
+.ds-mm-log .is-skip { opacity: 0.6; }
+.ds-mm-hint { margin: 0; font-size: 12.5px; color: var(--ds-faint); line-height: 1.45; }
+.ds-mm-hint code { font: 12px var(--ds-mono); color: var(--ds-muted); }
+
+/* Erweiterte Farbpalette */
+.ds-colors { display: grid; gap: 8px; }
+.ds-colors h4 small { font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.ds-pal { display: grid; gap: 4px; }
+.ds-pal > span { font-size: 11.5px; color: var(--ds-faint); }
+.ds-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.ds-swatch { aspect-ratio: 1; min-width: 0; min-height: 22px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.14); cursor: pointer; padding: 0; }
+.ds-swatch:hover { transform: scale(1.12); }
+.ds-swatch.is-none { background: repeating-linear-gradient(45deg, #fff 0 4px, #e5534b 4px 6px, #fff 6px 10px); }
+.ds-pal-custom { display: flex; gap: 6px; align-items: center; }
+.ds-pal-custom input[type="color"] { width: 36px; height: 34px; padding: 0; border: 1px solid var(--ds-line-2); border-radius: 6px; background: none; flex: none; cursor: pointer; }
+.ds-pal-custom .ds-input { flex: 1 1 auto; min-width: 0; font-family: var(--ds-mono); }
+.ds-pal-custom .ds-btn { flex: none; }

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { CaptureUpdateAction, convertToExcalidrawElements } from "@excalidraw/excalidraw";
-import { MousePointer2, Hand, PenLine, Eraser, Minus, MoveUpRight, MoveHorizontal, Square, RectangleHorizontal, Circle, Diamond, Triangle, Type, StickyNote, Image as ImageIcon, Waypoints, Shapes, Frame, Pointer, Wand2, LayoutTemplate, Library, Spline, Blocks } from "lucide-react";
+import { MousePointer2, Hand, PenLine, Eraser, Minus, MoveUpRight, MoveHorizontal, Square, RectangleHorizontal, Circle, Diamond, Triangle, Type, StickyNote, Image as ImageIcon, Waypoints, Shapes, Frame, Pointer, Wand2, LayoutTemplate, Library, Spline, Blocks, Network } from "lucide-react";
 import { insertSticky, insertTriangle, commit, viewCenter } from "../lib/scene.ts";
 import { fileToDataURL } from "../lib/exporters.ts";
 import { pickFiles } from "../lib/platform.ts";
@@ -37,7 +37,7 @@ const MORE: ToolDef[] = [
   { id: "laser", label: "Laserpointer", key: "K", icon: <Pointer size={18} /> },
 ];
 
-export function ToolRail({ api, activeLayer, onDiagram, onTemplates, onComponents }: { api: Api; tick: number; activeLayer: string; onDiagram: () => void; onTemplates: () => void; onComponents: () => void }) {
+export function ToolRail({ api, activeLayer, onDiagram, onTemplates, onComponents, onMindmap }: { api: Api; tick: number; activeLayer: string; onDiagram: () => void; onTemplates: () => void; onComponents: () => void; onMindmap: () => void }) {
   const variant = useRef<ToolId | null>(null);
   const [more, setMore] = useState(false);
   const st = api.getAppState();
@@ -88,6 +88,7 @@ export function ToolRail({ api, activeLayer, onDiagram, onTemplates, onComponent
             <button type="button" role="menuitem" className="ds-pop-tool" onClick={() => { setMore(false); onDiagram(); }}><Wand2 size={18} /><span>Diagramm aus Text / Mermaid</span></button>
             <button type="button" role="menuitem" className="ds-pop-tool" onClick={() => { setMore(false); onTemplates(); }}><LayoutTemplate size={18} /><span>Vorlagen</span></button>
             <button type="button" role="menuitem" className="ds-pop-tool" onClick={() => { setMore(false); onComponents(); }}><Blocks size={18} /><span>Komponenten</span></button>
+            <button type="button" role="menuitem" className="ds-pop-tool" onClick={() => { setMore(false); onMindmap(); }}><Network size={18} /><span>Mindmap-Eingabe</span></button>
             <button type="button" role="menuitem" className="ds-pop-tool" onClick={() => { setMore(false); api.toggleSidebar({ name: "default", tab: "library", force: true }); }}><Library size={18} /><span>Bibliothek (eigene Elemente)</span></button>
           </div>
         ) : null}

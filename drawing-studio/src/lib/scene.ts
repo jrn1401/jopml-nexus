@@ -5,7 +5,7 @@ import { CaptureUpdateAction, convertToExcalidrawElements, getCommonBounds, newE
 import type { ExcalidrawElement, ExcalidrawArrowElement, ExcalidrawTextElement, NonDeletedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { layoutGraph, type LayoutMode } from "../core/layout.ts";
-import { STICKY_FILL, toSkeleton, type DiagramElement, type NexusDiagram, type Skeleton } from "../core/structured.ts";
+import { FONT_NAMES, STICKY_FILL, toSkeleton, type DiagramElement, type NexusDiagram, type Skeleton } from "../core/structured.ts";
 import type { DiagramLayer } from "../core/structured.ts";
 
 type El = ExcalidrawElement;
@@ -49,7 +49,37 @@ export function insertSkeleton(api: Api, skeleton: Skeleton[], opts: { at?: { x:
     return m as El;
   });
   commit(api, [...api.getSceneElementsIncludingDeleted(), ...moved], moved.filter((e) => !(e.type === "text" && (e as ExcalidrawTextElement).containerId)).map((e) => e.id));
+  void fitTexts(api, moved.map((e) => e.id));
   return moved;
+}
+
+/**
+ * Eingefügte freie Texte auf ihre echte Breite bringen. Excalidraw misst beim Anlegen mit der
+ * gerade geladenen Schrift; ist die noch nicht da, wären die Texte zu schmal und abgeschnitten.
+ */
+export async function fitTexts(api: Api, ids: string[]) {
+  if (typeof document === "undefined" || !document.fonts) return;
+  const want = new Set(ids);
+  const texts = live(api).filter((e): e is ExcalidrawTextElement => want.has(e.id) && e.type === "text" && !(e as ExcalidrawTextElement).containerId && (e as ExcalidrawTextElement).autoResize !== false);
+  if (!texts.length) return;
+  const fam = (id: number) => FONT_NAMES[id] ?? "Nunito";
+  const sample = texts.map((t) => t.text).join(" ");
+  try { await Promise.all([...new Set(texts.map((t) => `${t.fontSize}px "${fam(t.fontFamily)}"`))].map((f) => document.fonts.load(f, sample))); } catch { /* Schrift nicht ladbar → Excalidraw-Maße bleiben */ }
+  const ctx = document.createElement("canvas").getContext("2d");
+  if (!ctx) return;
+  const upd = new Map<string, { width: number; height: number }>();
+  for (const t of texts) {
+    ctx.font = `${t.fontSize}px "${fam(t.fontFamily)}"`;
+    const lines = t.text.split("\n");
+    const width = Math.ceil(Math.max(...lines.map((l) => ctx.measureText(l).width)));
+    const height = Math.ceil(lines.length * t.fontSize * t.lineHeight);
+    if (width > t.width + 0.5 || Math.abs(height - t.height) > 0.5) upd.set(t.id, { width: Math.max(width, t.width), height });
+  }
+  if (!upd.size) return;
+  api.updateScene({
+    elements: api.getSceneElementsIncludingDeleted().map((e) => (upd.has(e.id) && !e.isDeleted ? (newElementWith(e as never, upd.get(e.id)! as never) as El) : e)),
+    captureUpdate: CaptureUpdateAction.NEVER,
+  });
 }
 
 export function insertDiagram(api: Api, d: Partial<NexusDiagram> & { elements: DiagramElement[] }, layer?: string) {
@@ -292,4 +322,46 @@ export function addPage(api: Api, name: string, size = { width: 1280, height: 80
 
 export function renameFrame(api: Api, id: string, name: string) {
   commit(api, api.getSceneElementsIncludingDeleted().map((e) => (e.id === id ? (newElementWith(e as never, { name } as never) as El) : e)));
+}
+
+// ---------------------------------------------------------------- Farben
+
+export type ColorTarget = "fill" | "stroke" | "text";
+
+/** Farbe auf die Auswahl anwenden; ohne Auswahl wird sie die Farbe für neue Formen. Gibt die Anzahl geänderter Elemente zurück. */
+export function applyColor(api: Api, target: ColorTarget, color: string): number {
+  const sel = selected(api);
+  if (!sel.length) {
+    const st: Record<string, unknown> = target === "fill"
+      ? { currentItemBackgroundColor: color, ...(color !== "transparent" ? { currentItemFillStyle: "solid" } : {}) }
+      : { currentItemStrokeColor: color };
+    api.updateScene({ appState: st as never, captureUpdate: CaptureUpdateAction.NEVER });
+    return 0;
+  }
+  const ids = new Set(sel.map((e) => e.id));
+  // Text-Ziel: eigenständige Texte und die Beschriftungen ausgewählter Formen
+  const textIds = new Set<string>();
+  if (target === "text") {
+    for (const e of sel) {
+      if (e.type === "text") textIds.add(e.id);
+      for (const b of e.boundElements ?? []) if (b.type === "text") textIds.add(b.id);
+    }
+  }
+  let n = 0;
+  const next = api.getSceneElementsIncludingDeleted().map((e) => {
+    if (e.isDeleted || e.locked) return e;
+    if (target === "text") {
+      if (!textIds.has(e.id)) return e;
+      n++; return newElementWith(e as never, { strokeColor: color } as never) as El;
+    }
+    if (!ids.has(e.id)) return e;
+    if (target === "fill") {
+      if (["text", "arrow", "freedraw", "image", "frame", "magicframe"].includes(e.type)) return e;
+      n++; return newElementWith(e as never, { backgroundColor: color, ...(color !== "transparent" ? { fillStyle: "solid" } : {}) } as never) as El;
+    }
+    if (["image", "frame", "magicframe"].includes(e.type)) return e;
+    n++; return newElementWith(e as never, { strokeColor: color } as never) as El;
+  });
+  if (n) commit(api, next);
+  return n;
 }

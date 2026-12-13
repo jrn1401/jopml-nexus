@@ -2,8 +2,9 @@
 // voll bearbeitbare Elemente eingefügt werden. Mehrteilige Bausteine sind gruppiert; jede Einfügung
 // bekommt neue Gruppen-IDs, damit zwei eingefügte Bausteine nicht versehentlich eine Gruppe bilden.
 import type { DiagramElement, DiagramStyle, NexusDiagram } from "./structured.ts";
+import * as ov from "./overlay.ts";
 
-export type ComponentCategory = "Oberfläche" | "Architektur" | "Ablauf";
+export type ComponentCategory = "Oberfläche" | "Overlay" | "Architektur" | "Ablauf";
 
 export interface LibraryComponent {
   id: string;
@@ -51,6 +52,22 @@ export const COMPONENTS: LibraryComponent[] = [
   { id: "phone", name: "Handy-Rahmen", category: "Oberfläche", build: piece([r("", 0, 0, 300, 600, { stroke: "#343a40", fill: "#ffffff", strokeWidth: 2 }, "rounded-rectangle"), r("", 120, 14, 60, 8, { stroke: "#343a40", fill: "#343a40" }, "rounded-rectangle")]) },
   { id: "browser", name: "Browser-Fenster", category: "Oberfläche", build: piece([r("", 0, 0, 800, 500, { stroke: "#495057", fill: "#ffffff" }), r("", 0, 0, 800, 40, MUTED), { type: "circle", x: 14, y: 13, width: 14, height: 14, style: RED }, { type: "circle", x: 36, y: 13, width: 14, height: 14, style: { stroke: "#e67700", fill: "#ffec99" } }, { type: "circle", x: 58, y: 13, width: 14, height: 14, style: GREEN }, r("https://", 100, 8, 560, 24, { stroke: "#adb5bd", fill: "#ffffff", fontSize: 13 }, "rounded-rectangle")]) },
 
+  // ---------------------------------------------------------------- Overlay (dunkle Anzeige-Bausteine)
+  { id: "ov-surface", name: "Overlay-Fläche 16:9", category: "Overlay", build: piece(ov.background(0, 0, 1280, 720)) },
+  { id: "ov-card", name: "Karte (dunkel)", category: "Overlay", build: piece(ov.card(0, 0, 360, 220, "Titel", "Zusatz")) },
+  { id: "ov-status", name: "Status", category: "Overlay", build: piece([...ov.card(0, 0, 320, 180, "Status", "gerade eben"), ...ov.status(18, 48)]) },
+  { id: "ov-ring", name: "Fortschrittsring", category: "Overlay", build: piece([...ov.card(0, 0, 330, 170, "Kontingent"), ...ov.ring(18, 42, 110, 34)]) },
+  { id: "ov-progress", name: "Fortschrittsbalken", category: "Overlay", build: piece([...ov.card(0, 0, 660, 110), ...ov.progress(22, 22, 616)]) },
+  { id: "ov-meter", name: "Messleiste", category: "Overlay", build: piece([...ov.card(0, 0, 340, 90), ...ov.meter(20, 18, 300)]) },
+  { id: "ov-note", name: "Hinweis", category: "Overlay", build: piece(ov.note(0, 0)) },
+  { id: "ov-proc", name: "Prozess-Zeile", category: "Overlay", build: piece(ov.proc(0, 0)) },
+  { id: "ov-badges", name: "Status-Badges", category: "Overlay", build: piece([...ov.badge(0, 0, "arbeitet"), ...ov.badge(102, 0, "wartet"), ...ov.badge(204, 0, "fertig"), ...ov.badge(306, 0, "offline")]) },
+  { id: "ov-kpi", name: "Kennzahl (dunkel)", category: "Overlay", build: piece(ov.kpi(0, 0)) },
+  { id: "ov-header", name: "Projekt-Kopfzeile", category: "Overlay", build: piece(ov.header(0, 0, 900)) },
+  { id: "ov-nav", name: "Runder Knopf", category: "Overlay", build: piece(ov.roundButton(0, 0)) },
+  { id: "ov-power", name: "An/Aus-Schalter", category: "Overlay", build: piece(ov.powerSwitch(0, 0)) },
+  { id: "ov-dots", name: "Seiten-Punkte", category: "Overlay", build: piece(ov.dots(0, 0, 5, 1)) },
+
   // ---------------------------------------------------------------- Architektur
   { id: "server", name: "Server / Dienst", category: "Architektur", build: piece([r("Server", 0, 0, 180, 80, SOFT, "rounded-rectangle")]) },
   { id: "database", name: "Datenbank", category: "Architektur", build: piece([r("Datenbank", 0, 16, 160, 100, GREEN), { type: "ellipse", x: 0, y: 0, width: 160, height: 32, style: GREEN }]) },
@@ -70,7 +87,7 @@ export const COMPONENTS: LibraryComponent[] = [
   { id: "swimlane", name: "Schwimmbahn", category: "Ablauf", build: piece([r("", 0, 0, 900, 180, { stroke: "#adb5bd" }), r("Rolle", 0, 0, 120, 180, MUTED)]) },
 ];
 
-export const COMPONENT_CATEGORIES: ComponentCategory[] = ["Oberfläche", "Architektur", "Ablauf"];
+export const COMPONENT_CATEGORIES: ComponentCategory[] = ["Oberfläche", "Overlay", "Architektur", "Ablauf"];
 
 export function searchComponents(query: string): LibraryComponent[] {
   const q = query.trim().toLowerCase();

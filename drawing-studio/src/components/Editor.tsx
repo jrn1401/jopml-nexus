@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Excalidraw, CaptureUpdateAction, convertToExcalidrawElements, Sidebar, MainMenu } from "@excalidraw/excalidraw";
 import type { ExcalidrawImperativeAPI, AppState, BinaryFiles, BinaryFileData } from "@excalidraw/excalidraw/types";
 import type { ExcalidrawElement, OrderedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
-import { ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Download, Share2, Settings, PanelRight, Command, Presentation as PresentIcon, MoreHorizontal, History, Keyboard, Fullscreen, Save, Library, Search, Wand2, LayoutTemplate, Blocks } from "lucide-react";
+import { ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Maximize, Download, Share2, Settings, PanelRight, Command, Presentation as PresentIcon, MoreHorizontal, History, Keyboard, Fullscreen, Save, Library, Search, Wand2, LayoutTemplate, Blocks, Network } from "lucide-react";
 import type { DrawingDoc, DrawingContent } from "../core/doc.ts";
 import { sceneFingerprint, mergeElements } from "../core/merge.ts";
 import type { RawElement } from "../core/structured.ts";
@@ -27,6 +27,7 @@ import { TemplateGallery } from "./Overview.tsx";
 import { CommandMenu, type Command as Cmd } from "./CommandMenu.tsx";
 import { Onboarding } from "./Onboarding.tsx";
 import { Presentation } from "./Presentation.tsx";
+import { MindmapPanel } from "./MindmapPanel.tsx";
 import { patchDoc } from "../lib/docs.ts";
 
 type Api = ExcalidrawImperativeAPI;
@@ -99,6 +100,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
   const setDoc = (d: DrawingDoc) => { docRef.current = d; setDocState(d); };
   const [dialog, setDialog] = useState<Dialog>(null);
   const [presenting, setPresenting] = useState(false);
+  const [mindmapOpen, setMindmapOpen] = useState(false);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "error">("saved");
   const [tick, setTick] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -262,6 +264,12 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
   };
   const toggleSidebar = () => { const n = !sidebarOpen; setSidebarOpen(n); api?.toggleSidebar({ name: SIDEBAR, force: n }); };
   const activeLayer = doc.content.meta.activeLayer ?? "default";
+  // Der dunkle Canvas zeigt Farben invertiert – bei dunklen Overlays darauf hinweisen
+  const overlayHint = (category: string) => {
+    if (category !== "Overlay" || !api || api.getAppState().theme !== "dark") return;
+    toast("Overlays sind dunkel gestaltet. Der dunkle Canvas zeigt Farben umgekehrt an – im hellen Canvas siehst du die echten Farben (Export ist immer echt).", "info",
+      { label: "Heller Canvas", run: () => api.updateScene({ appState: { theme: "light" }, captureUpdate: CaptureUpdateAction.NEVER }) }, 9000);
+  };
 
   const commands: Cmd[] = useMemo(() => [
     { id: "export", label: "Exportieren …", group: "Datei", run: () => setDialog("export"), hint: "Strg+Umschalt+E" },
@@ -271,6 +279,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
     { id: "diagram", label: "Diagramm aus Text / Mermaid / JSON", group: "Einfügen", run: () => setDialog("diagram") },
     { id: "templates", label: "Vorlage einfügen …", group: "Einfügen", run: () => setDialog("templates") },
     { id: "components", label: "Komponente einfügen …", group: "Einfügen", run: () => setDialog("components") },
+    { id: "mindmap-input", label: "Mindmap: Begriffe eingeben und einordnen", group: "Einfügen", run: () => setMindmapOpen(true) },
     { id: "library", label: "Bibliothek (eigene Elemente)", group: "Einfügen", run: () => api?.toggleSidebar({ name: "default", tab: "library", force: true }) },
     { id: "search", label: "In der Zeichnung suchen", group: "Ansicht", run: () => api?.toggleSidebar({ name: "default", tab: "search", force: true }), hint: "Strg+F" },
     ...(["down", "right", "tree", "mindmap"] as const).map((m) => ({ id: `layout-${m}`, label: `Auto-Layout: ${({ down: "Ablauf nach unten", right: "Ablauf nach rechts", tree: "Baum", mindmap: "Mindmap" })[m]}`, group: "Anordnen", run: () => { if (api) { const r = autoLayout(api, m); toast(r.moved ? `${r.moved} Elemente angeordnet` : "Mindestens zwei Formen nötig", r.moved ? "ok" : "info"); } } })),
@@ -285,7 +294,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
     { id: "onboarding", label: "Einführung zeigen", group: "Hilfe", run: () => setPrefs({ onboardingDone: false }) },
     { id: "settings", label: "Einstellungen", group: "Hilfe", run: () => setDialog("settings") },
     { id: "back", label: "Zur Übersicht", group: "Datei", run: onBack },
-    ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, label: `Vorlage: ${t.name}`, group: "Vorlagen", run: () => { if (api) insertSkeleton(api, toSkeleton(t.build()), { layer: activeLayer }); } })),
+    ...TEMPLATES.map((t) => ({ id: `tpl-${t.id}`, label: `Vorlage: ${t.name}`, group: "Vorlagen", run: () => { if (api) { insertSkeleton(api, toSkeleton(t.build()), { layer: activeLayer }); overlayHint(t.category); } } })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [api, activeLayer, sidebarOpen]);
 
@@ -351,6 +360,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
             { label: "Diagramm aus Text", icon: <Wand2 size={15} />, onSelect: () => setDialog("diagram") },
             { label: "Vorlage einfügen", icon: <LayoutTemplate size={15} />, onSelect: () => setDialog("templates") },
             { label: "Komponenten", icon: <Blocks size={15} />, onSelect: () => setDialog("components") },
+            { label: "Mindmap-Eingabe", icon: <Network size={15} />, onSelect: () => setMindmapOpen(true) },
             { label: "Bibliothek", icon: <Library size={15} />, onSelect: () => api?.toggleSidebar({ name: "default", tab: "library", force: true }) },
           ] : []),
           { label: "Suchen", icon: <Search size={15} />, hint: "Strg+F", onSelect: () => api?.toggleSidebar({ name: "default", tab: "search", force: true }) },
@@ -364,7 +374,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
       </header>
 
       <div className="ds-body">
-        {!readOnly && api ? <ToolRail api={api} tick={tick} activeLayer={activeLayer} onDiagram={() => setDialog("diagram")} onTemplates={() => setDialog("templates")} onComponents={() => setDialog("components")} /> : null}
+        {!readOnly && api ? <ToolRail api={api} tick={tick} activeLayer={activeLayer} onDiagram={() => setDialog("diagram")} onTemplates={() => setDialog("templates")} onComponents={() => setDialog("components")} onMindmap={() => setMindmapOpen(true)} /> : null}
         <div className="ds-canvas">
           <Excalidraw
             excalidrawAPI={setApi}
@@ -392,6 +402,7 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
               </Sidebar>
             ) : null}
           </Excalidraw>
+          {mindmapOpen && !readOnly && !presenting && api ? <MindmapPanel api={api} layer={activeLayer} tick={tick} onClose={() => setMindmapOpen(false)} /> : null}
         </div>
       </div>
 
@@ -401,8 +412,8 @@ function EditorInner({ initial, readOnly, isPublic, onBack }: { initial: Drawing
       {dialog === "diagram" && api ? <DiagramDialog api={api} layer={activeLayer} onClose={() => setDialog(null)} /> : null}
       {dialog === "versions" ? <VersionsDialog doc={doc} onClose={() => setDialog(null)} onRestored={() => { void sync.run(); }} /> : null}
       {dialog === "keys" ? <ShortcutsDialog onClose={() => setDialog(null)} /> : null}
-      {dialog === "components" && api ? <ComponentsDialog onClose={() => setDialog(null)} onPick={(id) => { const c = COMPONENTS.find((x) => x.id === id)!; insertSkeleton(api, toSkeleton(c.build()), { layer: activeLayer }); setDialog(null); }} /> : null}
-      {dialog === "templates" && api ? <TemplateGallery onClose={() => setDialog(null)} onPick={(id) => { const t = TEMPLATES.find((x) => x.id === id)!; insertSkeleton(api, toSkeleton(t.build()), { layer: activeLayer }); setDialog(null); setTimeout(fit, 50); }} /> : null}
+      {dialog === "components" && api ? <ComponentsDialog onClose={() => setDialog(null)} onPick={(id) => { const c = COMPONENTS.find((x) => x.id === id)!; insertSkeleton(api, toSkeleton(c.build()), { layer: activeLayer }); setDialog(null); overlayHint(c.category); }} /> : null}
+      {dialog === "templates" && api ? <TemplateGallery onClose={() => setDialog(null)} onPick={(id) => { const t = TEMPLATES.find((x) => x.id === id)!; insertSkeleton(api, toSkeleton(t.build()), { layer: activeLayer }); setDialog(null); setTimeout(fit, 50); overlayHint(t.category); }} /> : null}
       {dialog === "command" ? <CommandMenu commands={readOnly ? commands.filter((c) => ["Ansicht", "Hilfe", "Datei"].includes(c.group) && !["save", "share"].includes(c.id)) : commands} onClose={() => setDialog(null)} /> : null}
       {presenting && api ? <Presentation api={api} onExit={() => setPresenting(false)} /> : null}
       {!readOnly && !presenting && !p.onboardingDone ? <Onboarding /> : null}

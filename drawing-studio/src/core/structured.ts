@@ -19,6 +19,8 @@ export type Arrowhead = "arrow" | "bar" | "dot" | "circle" | "triangle" | "diamo
 export interface DiagramStyle {
   stroke?: string;
   fill?: string;
+  /** Textfarbe der Beschriftung (Standard: Linienfarbe) */
+  color?: string;
   strokeWidth?: number;
   strokeStyle?: "solid" | "dashed" | "dotted";
   opacity?: number;
@@ -48,6 +50,10 @@ export interface DiagramElement {
   points?: number;
   /** nur bei Bildern */
   image?: { fileId: string; mimeType?: string };
+  /** nur bei Linien: Punkte relativ zu x/y (ohne Angabe: Platzhalter-Rahmen) */
+  path?: [number, number][];
+  /** freie Zusatzdaten, landen in customData (z. B. Mindmap-Zuordnung) */
+  meta?: Record<string, unknown>;
 }
 
 export interface DiagramConnection {
@@ -63,6 +69,8 @@ export interface DiagramConnection {
   /** absolute Start-/Endpunkte (zur Orientierung, falls nicht verbunden) */
   start?: { x: number; y: number };
   end?: { x: number; y: number };
+  /** freie Zusatzdaten, landen in customData */
+  meta?: Record<string, unknown>;
 }
 
 export interface DiagramLayer { id: string; name: string; visible: boolean; locked: boolean; }
@@ -291,6 +299,7 @@ const labelOpts = (text: string, s?: DiagramStyle) => ({
   fontSize: s?.fontSize ?? DEFAULTS.fontSize,
   fontFamily: (s?.fontFamily && FONT_IDS[s.fontFamily.toLowerCase()]) || DEFAULTS.font,
   ...(s?.textAlign ? { textAlign: s.textAlign } : {}),
+  ...(s?.color ? { strokeColor: s.color } : {}),
 });
 
 /** Fehlende Größen ergänzen und – falls Positionen fehlen – automatisch anordnen. */
@@ -352,7 +361,7 @@ export function toSkeleton(input: Partial<NexusDiagram> & { elements: DiagramEle
   const byId = new Map(d.elements.map((e) => [e.id, e]));
   const out: Skeleton[] = [];
   const custom = (e: DiagramElement, extra: Record<string, unknown> = {}) => {
-    const c: Record<string, unknown> = { ...extra };
+    const c: Record<string, unknown> = { ...(e.meta ?? {}), ...extra };
     if (e.layer) c.layer = e.layer;
     if (e.hidden) c.hidden = true;
     return Object.keys(c).length ? { customData: c } : {};
@@ -386,12 +395,18 @@ export function toSkeleton(input: Partial<NexusDiagram> & { elements: DiagramEle
         break;
       }
       case "text":
-        out.push({ type: "text", ...common(e), text: e.label ?? "", fontSize: e.style?.fontSize ?? DEFAULTS.fontSize, fontFamily: (e.style?.fontFamily && FONT_IDS[e.style.fontFamily.toLowerCase()]) || DEFAULTS.font, strokeColor: e.style?.stroke ?? DEFAULTS.stroke, ...(e.style?.textAlign ? { textAlign: e.style.textAlign } : {}), ...custom(e) });
+        // Breite/Höhe misst Excalidraw selbst – geschätzte Maße würden Text abschneiden
+        out.push({ type: "text", ...common(e), width: undefined, height: undefined, text: e.label ?? "", fontSize: e.style?.fontSize ?? DEFAULTS.fontSize, fontFamily: (e.style?.fontFamily && FONT_IDS[e.style.fontFamily.toLowerCase()]) || DEFAULTS.font, strokeColor: e.style?.color ?? e.style?.stroke ?? DEFAULTS.stroke, ...(e.style?.textAlign ? { textAlign: e.style.textAlign } : {}), ...custom(e) });
         break;
       case "frame":
         out.push({ type: "frame", ...common(e), name: e.label ?? "Seite", children: d.elements.filter((x) => x.page === e.id).map((x) => x.id) });
         break;
       case "line": case "polygon": case "freehand": case "image": case "embed": case "arrow":
+        if (e.type === "line" && e.path && e.path.length >= 2) {
+          const xs = e.path.map((q) => q[0]), ys = e.path.map((q) => q[1]);
+          out.push({ type: "line", ...common(e), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys), ...baseStyle(e.style), roundness: null, points: e.path.map(([px, py]) => [px, py]), ...custom(e) });
+          break;
+        }
         // ohne Punktdaten nicht rekonstruierbar → als beschrifteter Platzhalter-Rahmen
         out.push({ type: "rectangle", ...common(e), ...baseStyle({ strokeStyle: "dashed", ...e.style }), ...(e.label ? label : { label: labelOpts(e.type === "image" ? "Bild" : e.type, e.style) }), ...custom(e) });
         break;
@@ -417,7 +432,7 @@ export function toSkeleton(input: Partial<NexusDiagram> & { elements: DiagramEle
       ...(a && a.type !== "triangle" && a.type !== "frame" ? { start: { id: a.id } } : {}),
       ...(b && b.type !== "triangle" && b.type !== "frame" ? { end: { id: b.id } } : {}),
       ...(c.label ? { label: labelOpts(c.label, { fontSize: 14, ...c.style }) } : {}),
-      ...(c.layer ? { customData: { layer: c.layer } } : {}),
+      ...(c.layer || c.meta ? { customData: { ...(c.meta ?? {}), ...(c.layer ? { layer: c.layer } : {}) } } : {}),
     };
     out.push(sk);
   }
