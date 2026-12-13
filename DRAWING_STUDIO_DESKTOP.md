@@ -28,8 +28,9 @@ Workflow **„Drawing Studio Desktop (Windows)“** (`.github/workflows/drawing-
 
 - manuell: GitHub › Actions › Workflow wählen › „Run workflow“. Ergebnis: Artefakt `nexus-drawing-studio-windows`
   mit `Nexus Drawing Studio_1.0.0_x64-setup.exe`.
-- Release: Tag setzen, z. B. `git tag drawing-studio-v1.0.0 && git push origin drawing-studio-v1.0.0`.
-  Der Workflow baut und erstellt ein GitHub-Release mit dem Setup – darauf zeigt auch die Update-Prüfung.
+- Release: Tag `drawing-studio-vX.Y.Z` setzen – entweder `git tag drawing-studio-v1.0.0 && git push origin drawing-studio-v1.0.0`
+  oder auf GitHub › Releases › „Draft a new release“ › neuen Tag `drawing-studio-v1.0.0` auf `main` › „Publish release“.
+  Der Workflow baut das Setup und hängt es an das Release – darauf zeigt auch die Update-Prüfung.
 
 Vor einem neuen Release die Version an drei Stellen erhöhen: `drawing-studio/package.json`,
 `drawing-studio/desktop/src-tauri/tauri.conf.json`, `drawing-studio/src/config.ts` (`version`).
