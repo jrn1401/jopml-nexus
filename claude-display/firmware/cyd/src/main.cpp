@@ -30,6 +30,9 @@
 #ifndef SCREEN_ROTATION
 #define SCREEN_ROTATION 1   // 1 oder 3 = quer
 #endif
+#ifndef AUTO_OFF_MIN
+#define AUTO_OFF_MIN 15     // Bildschirm aus, wenn so lange keine Sitzung arbeitet/wartet (0 = nie)
+#endif
 #ifndef TZ_INFO
 #define TZ_INFO "CET-1CEST,M3.5.0,M10.5.0/3"   // Deutschland
 #endif
@@ -550,14 +553,15 @@ void setup() {
   connectWifi();
 }
 
-uint32_t lastPoll = 0;
-bool first = true;
+uint32_t lastPoll = 0, lastActive = 0;
+bool first = true, autoOff = false;
 void loop() {
   uint32_t t = millis();
   Action a = readTouch();
 #ifdef USE_BUTTONS
   if (a == NONE) a = readButtons();
 #endif
+  if (a != NONE) { lastActive = t; autoOff = false; }
   if (a == WAKE) setScreen(true);
   else if (a == POWER) setScreen(!screenOn);
   else if (a == PREV || a == NEXT) { stepProject(a == PREV ? -1 : 1); drawAll(); }
@@ -569,6 +573,11 @@ void loop() {
     if (WiFi.status() != WL_CONNECTED) { changed = raw.ok || raw.error != "Kein WLAN"; raw.ok = false; raw.error = "Kein WLAN"; lastBody = ""; }
     else changed = fetchStatus();
     if (changed && screenOn) drawAll();
+    // Automatik: aus, wenn nichts läuft; wieder an, sobald Claude arbeitet oder auf dich wartet
+    bool busy = raw.ok && (raw.state == "arbeitet" || raw.state == "wartet");
+    if (busy || !raw.ok) lastActive = t;
+    if (busy && autoOff && !screenOn) { autoOff = false; setScreen(true); }
+    if (AUTO_OFF_MIN > 0 && screenOn && !busy && raw.ok && t - lastActive > AUTO_OFF_MIN * 60000UL) { autoOff = true; setScreen(false); }
   }
   updateLed(t);
   delay(20);
