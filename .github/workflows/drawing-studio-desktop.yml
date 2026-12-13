@@ -44,5 +44,10 @@ jobs:
       - name: GitHub-Release mit Setup
         env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.ref_name }}" }
         run: |
-          gh release create "$TAG" setup/*.exe --repo "$GITHUB_REPOSITORY" --title "Nexus Drawing Studio ${TAG#drawing-studio-v}" \
-            --notes "Windows-Setup (NSIS). Nicht code-signiert, daher zeigt Windows SmartScreen beim ersten Start eine Warnung (Weitere Informationen, dann Trotzdem ausführen)."
+          # Gibt es das Release schon (z. B. über GitHub › Releases › „Draft a new release“ angelegt), nur das Setup anhängen.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" setup/*.exe --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$TAG" setup/*.exe --repo "$GITHUB_REPOSITORY" --title "Nexus Drawing Studio ${TAG#drawing-studio-v}" \
+              --notes "Windows-Setup (NSIS). Nicht code-signiert, daher zeigt Windows SmartScreen beim ersten Start eine Warnung (Weitere Informationen, dann Trotzdem ausführen)."
+          fi
