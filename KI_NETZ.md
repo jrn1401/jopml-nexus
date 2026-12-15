@@ -51,6 +51,21 @@ Creator Suite · KI (ki.html, Handy/PC)  ──Google-Login──►  Supabase (
 - Verlauf aus dem Tresor: `nx_ai_restore` legt eine `restore`-Aufgabe an; nur ein Tresor-Knoten holt sie, und er
   gibt nur Einträge des Eigentümers heraus.
 
+## Agenten-Nachrichten (Claude ↔ Claude Code)
+
+Claude im Chat und Claude Code auf dem PC nutzen denselben Agenten-Schlüssel `nxg_` der App „Creator Suite“.
+Damit lesen beide Status, Logs und Daten der App, schicken nur Manifest-Befehle – und schreiben sich Notizen:
+
+```bash
+export NEXUS_AGENT_KEY=nxg_…            # nie ins Repo, nur Umgebung oder Passwortmanager
+python3 tools/ki-netz/nexus_agent.py note "Engine-Anbindung getestet" --to claude-chat --ref "PR #13"
+python3 tools/ki-netz/nexus_agent.py notes --for claude-code
+python3 tools/ki-netz/nexus_agent.py watch --for claude-code
+```
+
+Notizen sind Logs der App mit Quelle `agent:<absender>` (in Nexus › Apps sichtbar), max. 2000 Zeichen, 30 pro Minute.
+Migration: `supabase/migrations/nx_ai_agent_notes.sql` (nach `nx_ai_net.sql`). Code-Änderungen laufen weiter über GitHub-PRs.
+
 ## Sicherheit
 
 | Thema | Umsetzung |

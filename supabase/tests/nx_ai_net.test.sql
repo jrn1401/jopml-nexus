@@ -202,6 +202,23 @@ select pg_temp.expect_error(format('select public.nx_ai_agent_app(%L)', (select 
 reset role;
 do $$ begin if (select count(*) from public.nx_app_commands where message like 'Agent:%') <> 2 then raise exception 'Befehle'; end if; end $$;
 
+-- 14b) Agenten-Notizen (Claude ↔ Claude Code), nur mit gültigem Schlüssel, nur eigene App
+set role authenticated;
+select set_config('test.uid', :u2, false);
+insert into t select 'ag2', public.nx_ai_agent_key_create('00000000-0000-0000-0000-00000000aa01', 'Notizen', '{read}', 7)->>'key';
+set role anon;
+do $$ declare n jsonb; begin
+  perform public.nx_ai_agent_note((select v from t where k='ag2'), 'PR #12 ist bereit', 'claude-chat', 'claude-code', 'PR #12');
+  perform public.nx_ai_agent_note((select v from t where k='ag2'), 'Engine läuft', 'claude-code');
+  n := public.nx_ai_agent_notes((select v from t where k='ag2'));
+  if jsonb_array_length(n) <> 2 or n->0->>'from' <> 'claude-chat' or n->0->>'to' <> 'claude-code' then raise exception 'notes: %', n; end if;
+  if jsonb_array_length(public.nx_ai_agent_notes((select v from t where k='ag2'), null, 'niemand')) <> 1 then raise exception 'filter'; end if;
+end $$;
+select pg_temp.expect_error(format('select public.nx_ai_agent_note(%L, ''x'', ''Böse Quelle'')', (select v from t where k='ag2')), 'Absender');
+select pg_temp.expect_error(format('select public.nx_ai_agent_note(%L, '''')', (select v from t where k='ag2')), 'leer');
+select pg_temp.expect_error('select public.nx_ai_agent_notes(''nxg_kaputt'')', 'ungültig');
+reset role;
+
 -- 15) Pflege läuft
 select public.nx_ai_maintain();
 \echo 'nx_ai_net: alle Tests grün'

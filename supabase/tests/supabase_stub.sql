@@ -9,7 +9,7 @@ grant usage on schema auth, extensions to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 create function public.cc_is_admin() returns boolean language sql stable as $$ select auth.uid() = '00000000-0000-0000-0000-0000000000a1'::uuid $$;
 create table public.nx_apps(id uuid primary key default gen_random_uuid(), owner_id uuid, name text, status text default 'neu', status_text text, version text, platform text, host text, capabilities jsonb default '{}', metrics jsonb default '{}', processes jsonb default '[]', last_seen timestamptz);
-create table public.nx_app_logs(app_id uuid, at timestamptz default now(), level text, source text, message text);
+create table public.nx_app_logs(id bigint generated always as identity primary key, app_id uuid, owner_id uuid, at timestamptz default now(), level text, source text, message text, data jsonb);
 create table public.nx_app_data(app_id uuid, key text, value jsonb);
 create table public.nx_app_commands(id uuid primary key default gen_random_uuid(), app_id uuid, owner_id uuid, action text, params jsonb, status text default 'offen', message text, result jsonb, created_at timestamptz default now(), done_at timestamptz);
 create function public.nx_app_mine(p uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.nx_apps where id=p and owner_id=auth.uid()) $$;

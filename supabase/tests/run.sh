@@ -8,4 +8,6 @@ dropdb --if-exists "$DB" && createdb "$DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/supabase_stub.sql >/dev/null 2>&1 || { echo "Supabase-Ersatz fehlgeschlagen"; exit 1; }
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null   # mehrfach ausführbar
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_agent_notes.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_agent_notes.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_net.test.sql
