@@ -12,6 +12,20 @@ jobs:
       - name: Service-Worker-Liste vollständig
         run: |
           for f in $(grep -o '"\(lib\|views\)/[a-z0-9-]*\.js"' sw.js | tr -d '"'); do test -f "$f" || { echo "fehlt: $f"; exit 1; }; done
+  smoke:
+    # Lädt Nexus im echten Browser: Startseite, Anmeldung und Ausfall-Anzeige (Supabase blockiert) müssen funktionieren
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Playwright + Chromium
+        run: npm install --no-save --no-package-lock playwright@1 && npx playwright install --with-deps chromium
+      - name: Smoke-Test
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 1
+          node tests/smoke.mjs
   ki-netz:
     runs-on: ubuntu-latest
     steps:

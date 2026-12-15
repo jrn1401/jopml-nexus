@@ -5,6 +5,7 @@ import { h, icon, clear, toast, toastErr, fmtAgo, modal, debounce, errMsg } from
 import { newProject, newModule, connectServer, newEvent, uploadDialog, openAssistant, syncHelp } from "./lib/actions.js";
 import { CONFIG } from "./config.js";
 import { installErrorLog } from "./lib/errlog.js";
+import { serverUp, waitForServer } from "./lib/health.js";
 installErrorLog("web", (p) => rpc("nx_log_error", { p }));
 
 const root = document.getElementById("root");
@@ -74,7 +75,8 @@ async function boot() {
     return showPublic();
   }
   let who;
-  try { who = await rpc("cc_whoami"); } catch (e) { return renderLogin(errMsg(e)); }
+  // Server weg (z. B. Datenbank-Neustart)? Dann NICHT die Anmeldeseite zeigen, sondern klar sagen, was los ist.
+  try { who = await rpc("cc_whoami"); } catch (e) { return (await serverUp()) ? renderLogin(errMsg(e)) : renderOffline(); }
   if (who?.admin && local.get("asuser", false)) {
     const { renderWorkspace } = await import("./views/workspace.js");
     return renderWorkspace(root, { ...who, preview: true });
@@ -146,6 +148,28 @@ function renderLogin(error) {
         ["Projekt-Assistent", "Ein paar Fragen → Plan, Aufgaben und Rechts-Check (z. B. Jugendschutz, Impressum)."], ["Websites & Werbung", "Event-/Link-Seiten, QR-Codes, Visitenkarten, Plakate, Shirt-Designs."],
         ["Teilen & Push", "Live-Links ohne Konto, Benachrichtigungen aufs Handy – auch fürs Team."], ["Kostenlos & sparsam", "Ohne Tracking-Cookies; jeder sieht nur seine eigenen Daten."]].map(([t, d]) => h("li", h("b", t), " – ", d)))),
     h("div.footer-links", [["impressum", "Impressum"], ["datenschutz", "Datenschutz"], ["agb", "AGB"], ["inhalte", "Inhalte & Melden"], ["ki", "KI-Hinweise"], ["cookies", "Cookies"], ["barrierefreiheit", "Barrierefreiheit"], ["veranstalter", "Leitfaden Veranstalter"], ["sicherheit", "Sicherheit"]].map(([k, t]) => h("a", { href: `#/${k}` }, t))))));
+  // Antwortet der Server gerade nicht, sofort sagen – sonst schlägt die Anmeldung ohne klaren Grund fehl
+  serverUp().then((up) => {
+    if (up) return;
+    const status = h("span.faint", "");
+    const bar = h("div.login-err.server-down", { role: "status" }, h("b", "Nexus-Server antwortet gerade nicht. "),
+      "Anmelden klappt erst wieder, wenn er zurück ist – Nexus prüft das automatisch. ", status);
+    root.querySelector(".login-card h1")?.after(bar);
+    waitForServer(() => { bar.remove(); toast("Server wieder erreichbar – du kannst dich anmelden.", "ok"); }, (t) => { status.textContent = t; });
+  });
+}
+
+// Server nicht erreichbar (angemeldet, aber Datenbank/Anmeldedienst antworten nicht)
+function renderOffline() {
+  const status = h("p.faint", { style: { margin: 0, fontSize: "13px" } }, "");
+  const w = waitForServer(() => location.reload(), (t) => { status.textContent = t; });
+  clear(root, h("main.login", h("div.card.login-card.server-down",
+    h("img.login-cube", { src: "icons/cube.svg", alt: "", width: 120, height: 110, decoding: "async" }),
+    h("h1", "Server gerade nicht erreichbar"),
+    h("p", "Du bist weiter angemeldet – deine Daten sind sicher. Der Nexus-Server (Datenbank bzw. Anmeldedienst) antwortet gerade nicht, meist wegen eines kurzen Neustarts. Nexus verbindet sich automatisch wieder, sobald er zurück ist."),
+    status,
+    h("button.btn.primary", { style: { width: "100%", justifyContent: "center", height: "44px", marginTop: "12px" }, onclick: () => w.now() }, icon("refresh"), "Jetzt erneut versuchen"),
+    h("p.faint", { style: { fontSize: "12px", marginTop: "12px" } }, "Hält das länger an: ", h("a", { href: "https://status.supabase.com", target: "_blank", rel: "noopener" }, "Supabase-Status"), " prüfen."))));
 }
 function svgGoogle() {
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -419,7 +443,7 @@ function openSearch() {
   document.body.append(ov); items = pages; draw(); inp.focus();
 }
 
-boot().catch((e) => { console.error(e); renderLogin(errMsg(e)); });
+boot().catch(async (e) => { console.error(e); if (await serverUp()) renderLogin(errMsg(e)); else renderOffline(); });
 
 // App sichtbar → Zähler am App-Symbol und alte Mitteilungen löschen
 function clearBadge() {

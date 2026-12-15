@@ -1,0 +1,62 @@
+# Wächter: prüft alle 10 Minuten, ob Nexus erreichbar ist (Website, Anmeldedienst, Datenbank).
+# Fällt etwas aus, öffnet er ein GitHub-Issue „Nexus-Ausfall“ (GitHub benachrichtigt dich per Mail/App)
+# und schickt – falls das Secret NTFY_TOPIC gesetzt ist – eine Push-Nachricht über ntfy.sh aufs Handy.
+# Ist alles wieder da, schließt er das Issue und meldet „wieder online“.
+# Hintergrund: Ausfall am 14.12.2026 (Supabase-Datenbank zweimal abgestürzt) wurde erst durch Nutzer bemerkt.
+name: Wächter
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: { group: waechter, cancel-in-progress: false }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { sparse-checkout: config.js, sparse-checkout-cone-mode: false }
+      - name: Nexus prüfen
+        id: probe
+        run: |
+          URL=$(grep -o 'supabaseUrl: "[^"]*"' config.js | cut -d'"' -f2)
+          KEY=$(grep -o 'supabaseKey: "[^"]*"' config.js | cut -d'"' -f2)
+          SITE="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+          bad=""
+          probe() { # Name, dann curl-Argumente; zwei Versuche, damit ein einzelner Aussetzer nicht alarmiert
+            local name=$1; shift
+            for i in 1 2; do
+              code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 "$@") && [ "$code" -lt 400 ] && { echo "OK   $name ($code)"; return; }
+              sleep 15
+            done
+            echo "FEHL $name (HTTP $code)"; bad="$bad\n- $name: HTTP $code"
+          }
+          probe "Website" "$SITE"
+          grep -q "JOPML Nexus" /tmp/body 2>/dev/null || { echo "FEHL Website-Inhalt"; bad="$bad\n- Website: Inhalt fehlt"; }
+          probe "Anmeldedienst (Supabase Auth)" -H "apikey: $KEY" "$URL/auth/v1/health"
+          probe "Datenbank (Supabase REST)" -X POST -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}' "$URL/rest/v1/rpc/cc_public_config"
+          { echo "bad<<EOF"; printf "%b" "$bad"; echo; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      - name: Melden
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BAD: ${{ steps.probe.outputs.bad }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          TITLE="Nexus-Ausfall"
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')
+          now=$(TZ=Europe/Berlin date '+%d.%m.%Y %H:%M')
+          push() { [ -n "$NTFY_TOPIC" ] && curl -s --max-time 15 -H "Title: $1" -H "Priority: $2" -H "Tags: $3" -d "$4" "https://ntfy.sh/$NTFY_TOPIC" >/dev/null || true; }
+          if [ -n "$(echo "$BAD" | tr -d '[:space:]')" ]; then
+            if [ -z "$open" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$(printf 'Der Wächter hat um %s (Berlin) einen Ausfall festgestellt:\n%s\n\nPrüfen: Supabase-Dashboard (Projekt-Status, Logs) und https://status.supabase.com. Dieses Issue schließt sich von selbst, wenn alles wieder erreichbar ist.' "$now" "$BAD")"
+              push "Nexus ist down" high rotating_light "$(printf '%s\n%s' "$now" "$BAD")"
+            else
+              echo "Ausfall bereits gemeldet (#$open)"
+            fi
+            exit 1
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --repo "$GITHUB_REPOSITORY" --comment "Wieder erreichbar seit $now (Berlin)."
+            push "Nexus wieder online" default white_check_mark "Seit $now (Berlin) wieder erreichbar."
+          fi

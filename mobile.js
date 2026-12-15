@@ -4,6 +4,7 @@ import { sb, rpc, nx, q, aiModel } from "./lib/api.js";
 import { h, clear, toast, toastErr, errMsg, md, fmtEUR, fmtNum, fmtAgo, copyText, confirmDialog, modal } from "./lib/ui.js";
 import { qrSvg } from "./lib/qr.js";
 import { installErrorLog } from "./lib/errlog.js";
+import { serverUp, waitForServer } from "./lib/health.js";
 import { isTaskNote, resolveTask, setTaskDone, setTaskDoing, deleteTask, taskState } from "./lib/notetask.js";
 installErrorLog("mobile", (p) => rpc("nx_log_error", { p }));
 import { micButton, speak, canSpeak } from "./lib/voice.js";
@@ -86,6 +87,26 @@ async function renderLogin(msg) {
       h("a.m-link", { href: "./" }, "Zur Vollversion"))));
   try { const { googleButton } = await import("./lib/gsi.js"); await googleButton(gbox, { onDone: () => start() }); }
   catch { gbox.replaceChildren(h("button.btn.primary.m-wide", { onclick: () => import("./lib/gsi.js").then((m) => m.googleRedirect()) }, "Mit Google anmelden")); }
+  // Server weg? Gleich sagen, statt die Anmeldung ohne Grund scheitern zu lassen
+  if (!(await serverUp())) {
+    const st = h("span", "");
+    const b = h("div.banner.bad.server-down", h("b", "Server antwortet gerade nicht. "), "Anmelden klappt erst wieder, wenn er zurück ist – wird automatisch geprüft. ", st);
+    root.querySelector(".m-login-card h1")?.after(b);
+    waitForServer(() => { b.remove(); toast("Server wieder erreichbar"); }, (t) => { st.textContent = t; });
+  }
+}
+
+// Angemeldet, aber Server weg: klare Meldung, automatisch neu verbinden
+function renderOffline() {
+  applyLook();
+  const st = h("p.faint", "");
+  const w = waitForServer(() => start(), (t) => { st.textContent = t; });
+  clear(root, h("div.m-login",
+    h("div.m-login-hero", { style: { backgroundImage: `url("${heroImage()}")` } }),
+    h("div.m-login-card.server-down",
+      h("h1", "Server gerade nicht erreichbar"),
+      h("p", "Du bist weiter angemeldet. Der Nexus-Server antwortet gerade nicht (meist ein kurzer Neustart). Die App verbindet sich automatisch wieder."),
+      st, h("button.btn.primary.m-wide", { onclick: () => w.now() }, "Jetzt erneut versuchen"))));
 }
 
 // ---------- App ----------
@@ -527,7 +548,7 @@ async function start() {
   applyLook();
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return renderLogin();
-  try { await load(); } catch (e) { return renderLogin(errMsg(e)); }
+  try { await load(); } catch (e) { return (await serverUp()) ? renderLogin(errMsg(e)) : renderOffline(); }
   clear(root, h("div.m-app", main, bar));
   drawBar(); draw();
   // Beim Zurückkehren in die App aktualisieren
