@@ -4,6 +4,14 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## KI-Netz · Creator Suite zusammengeführt (15.12.2026)
+
+- Ein Menüpunkt „KI-Netz · Creator Suite“ (`#/kinetz`, alt auch `#/creator`) statt getrennt „Creator Suite“ und „KI-Netz“. Die Creator Suite selbst bleibt, wie sie programmiert ist.
+- Reiter **Übersicht**: alles wie bisher beim KI-Netz (Rechner, Warteschlange, Zugangsschlüssel, Mitglieder, letzte Anfragen, Agenten-Schlüssel) plus Karte „Creator Suite“ mit Engine-Status aus der App-Zentrale und den letzten Notizen von Claude/Claude Code.
+- Reiter **Creator Suite**: das Studio (studio/) direkt in Nexus; oben rechts „Creator Suite öffnen“ fürs ganze Fenster. Reiter **Anmeldung**: Weg vom Zugangsschlüssel über Google-Login bis ins Studio.
+- Studio neu gebaut (Creator Suite, Branch claude/nexus-login): übernimmt die Nexus-Anmeldung automatisch (nur Access-Token) und hat „Zurück zu Nexus · KI-Netz“. KI-Chat (ki.html) verlinkt Nexus-KI-Netz und Creator Suite.
+- CSP: `frame-src` erlaubt ausdrücklich `'self'` (Studio-Einbettung).
+
 ## Drawing Studio: Fix Absturz der Übersicht (15.12.2026)
 
 - „Cannot read properties of null (reading 'projectName')“: Der Browser lieferte für einen Eintrag im Gerätespeicher (IndexedDB) nur `null`, wahrscheinlich nach dem Server-Ausfall bzw. einem Browser-Absturz. Solche Einträge werden jetzt übersprungen, und der nächste Abgleich lädt die Zeichnung neu vom Server. Tests: tests/sync.test.ts, e2e/robust.spec.ts.

@@ -245,7 +245,7 @@ async function detail(id) {
       h("h1", { style: { display: "flex", alignItems: "center", gap: "10px" } }, app.name, badgeFor(app)),
       h("p", [app.description, app.last_seen ? `Heartbeat ${fmtAgo(app.last_seen)}` : "Noch nie verbunden", app.version ? `v${app.version}` : null, app.platform, app.host].filter(Boolean).join(" · "))),
     h("div.row", { style: { flexWrap: "wrap" } },
-      /creator suite/i.test(app.name || "") ? h("a.btn.primary", { href: "studio/" }, icon("film"), "Studio öffnen") : null,
+      /creator suite/i.test(app.name || "") ? h("a.btn.primary", { href: "#/kinetz" }, icon("cpu"), "KI-Netz · Creator Suite") : null,
       h("button.btn", { onclick: () => sendCommand(app, { name: "ping", description: "Erreichbarkeit prüfen", params: {} }) }, icon("zap"), "Ping"),
       h("button.btn", { onclick: () => editApp(app) }, icon("edit"), "Bearbeiten"),
       h("button.btn", { onclick: () => lockApp(app) }, icon("lock"), "Notaus"),
