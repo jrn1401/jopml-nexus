@@ -9,6 +9,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
       - run: npx --yes eslint@9 -c eslint.config.mjs app.js lib views ki.js
+      - name: Event-Rechnung (Tests ohne Browser)
+        run: node --test tests/eventmath.test.mjs
       - name: Service-Worker-Liste vollständig
         run: |
           for f in $(grep -o '"\(lib\|views\)/[a-z0-9-]*\.js"' sw.js | tr -d '"'); do test -f "$f" || { echo "fehlt: $f"; exit 1; }; done
