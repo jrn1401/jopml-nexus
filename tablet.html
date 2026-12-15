@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://qeomooxbfpwvcprvmows.supabase.co wss://qeomooxbfpwvcprvmows.supabase.co; media-src 'self' data: blob:; base-uri 'self'; form-action 'self'">
+  <title>Nachttisch · Nexus</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tablet.css">
+</head>
+<body class="tb">
+  <!-- Daueranzeige (gedimmt). Tippen weckt und zeigt die zuletzt angesehene Ansicht. -->
+  <div id="aod" class="aod" role="button" aria-label="Bildschirm wecken">
+    <div class="aod-time" id="aodTime">--:--</div>
+    <div class="aod-date" id="aodDate"></div>
+    <div class="aod-row" id="aodAlarm"></div>
+    <div class="aod-grid">
+      <div class="aod-box"><div class="aod-k">Claude</div><div class="aod-v" id="aodClaude">–</div></div>
+      <div class="aod-box"><div class="aod-k">Nexus</div><div class="aod-v" id="aodNexus">–</div></div>
+      <div class="aod-box"><div class="aod-k">Nachrichten</div><div class="aod-v" id="aodNotes">–</div></div>
+    </div>
+  </div>
+
+  <main id="pager" class="pager">
+    <!-- 1 Wecker und Timer -->
+    <section class="page" data-name="Wecker">
+      <div class="clock-big" id="clockBig">--:--</div>
+      <div class="clock-date" id="clockDate"></div>
+      <div class="tb-cols">
+        <div class="tb-card">
+          <h2>Wecker</h2>
+          <div id="alarmList" class="tb-list"></div>
+          <div class="tb-row"><input id="alarmTime" class="input" type="time" value="07:00" aria-label="Weckzeit"><button id="alarmAdd" class="btn primary">Wecker stellen</button></div>
+          <div class="tb-days" id="alarmDays"></div>
+        </div>
+        <div class="tb-card">
+          <h2>Timer</h2>
+          <div class="timer-big" id="timerShow">00:00</div>
+          <div class="tb-row wrap" id="timerPresets"></div>
+          <div class="tb-row"><input id="timerMin" class="input" type="number" min="1" max="600" value="10" aria-label="Minuten"><button id="timerStart" class="btn primary">Start</button><button id="timerStop" class="btn">Stopp</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 Claude -->
+    <section class="page" data-name="Claude">
+      <div class="tb-head"><h2>Claude</h2><span class="faint" id="claudeAgo"></span></div>
+      <div id="claudeBody" class="tb-claude"></div>
+    </section>
+
+    <!-- 3 Nexus -->
+    <section class="page" data-name="Nexus">
+      <div class="tb-head"><h2>Nexus</h2><span class="faint" id="nexusAgo"></span></div>
+      <div id="nexusBody" class="tb-nexus"></div>
+    </section>
+
+    <!-- 4 Streaming -->
+    <section class="page" data-name="Streaming">
+      <div class="tb-head"><h2>Streaming</h2></div>
+      <div class="stream-grid" id="streams"></div>
+    </section>
+  </main>
+
+  <nav class="tb-dots" id="dots" aria-label="Ansichten"></nav>
+  <div class="tb-bar">
+    <button class="btn" id="btnAi" aria-label="KI-Assistent">KI fragen</button>
+    <button class="btn" id="btnDim" aria-label="Bildschirm dimmen">Dimmen</button>
+    <button class="btn" id="btnSet" aria-label="Einstellungen">⚙</button>
+  </div>
+
+  <div id="ring" class="ring hidden" role="alertdialog" aria-label="Wecker">
+    <div class="ring-t" id="ringText">Wecker</div>
+    <div class="tb-row"><button class="btn primary big" id="ringStop">Aus</button><button class="btn big" id="ringSnooze">Schlummern 9 min</button></div>
+  </div>
+
+  <script type="module" src="tablet.js"></script>
+</body>
+</html>
