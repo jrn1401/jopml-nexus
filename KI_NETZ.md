@@ -25,6 +25,7 @@ Creator Suite · KI (ki.html, Handy/PC)  ──Google-Login──►  Supabase (
 | `tools/ki-netz/setup-linux.sh` | Oracle- bzw. Linux-PC einrichten (Dienst mit Härtung) |
 | `tools/ki-netz/install-windows.ps1` | Windows-PC: Token ablegen, Worker bei Anmeldung starten |
 | `tools/ki-netz/nexus_agent.py` | Agenten-Schlüssel für Claude Code: App lesen, Manifest-Befehle schicken |
+| `tools/nexus-mcp/` | derselbe Schlüssel als MCP-Server für Claude Desktop, Claude Code und Gemini CLI |
 | `supabase/tests/`, `agent/test_ki_worker.py` | SQL-Tests gegen lokales PostgreSQL, Worker-Tests |
 
 ## Einrichten (Reihenfolge)
