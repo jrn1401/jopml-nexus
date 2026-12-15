@@ -41,11 +41,20 @@ function tx<T>(store: StoreName, mode: IDBTransactionMode, fn: (s: IDBObjectStor
   }));
 }
 
+/** Ist der gelesene Eintrag eine brauchbare Zeichnung? Chrome kann große Einträge nach einem
+ *  Absturz oder Speicher-Aufräumen als null zurückgeben; solche Einträge überspringen wir.
+ *  Liegt die Zeichnung auf dem Server, lädt der nächste Abgleich sie automatisch neu herunter. */
+export function isDoc(v: unknown): v is DrawingDoc {
+  if (!v || typeof v !== "object") return false;
+  const d = v as Partial<DrawingDoc>;
+  return typeof d.id === "string" && !!d.content && typeof d.content === "object" && Array.isArray(d.content.elements);
+}
+
 export const localStore = {
-  async getDoc(id: string): Promise<DrawingDoc | undefined> { return tx<DrawingDoc | undefined>("docs", "readonly", (s) => s.get(id)); },
+  async getDoc(id: string): Promise<DrawingDoc | undefined> { const v = await tx<unknown>("docs", "readonly", (s) => s.get(id)); return isDoc(v) ? v : undefined; },
   async putDoc(doc: DrawingDoc): Promise<void> { await tx("docs", "readwrite", (s) => { s.put(doc); }); notify(doc.id); },
   async deleteDoc(id: string): Promise<void> { await tx("docs", "readwrite", (s) => { s.delete(id); }); notify(id); },
-  async allDocs(): Promise<DrawingDoc[]> { return (await tx<DrawingDoc[]>("docs", "readonly", (s) => s.getAll())) ?? []; },
+  async allDocs(): Promise<DrawingDoc[]> { return ((await tx<unknown[]>("docs", "readonly", (s) => s.getAll())) ?? []).filter(isDoc); },
   async get<T>(key: string, fallback: T): Promise<T> { const v = await tx<T | undefined>("kv", "readonly", (s) => s.get(key)); return v === undefined ? fallback : v; },
   async set(key: string, value: unknown): Promise<void> { await tx("kv", "readwrite", (s) => { s.put(value, key); }); },
   /** Für Tests */

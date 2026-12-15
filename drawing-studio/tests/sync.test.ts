@@ -219,3 +219,33 @@ describe("Offline und Löschen", () => {
     expect(await localStore.getDoc(a.id)).toBeDefined();
   });
 });
+
+describe("Beschädigte lokale Einträge", () => {
+  it("überspringt null/kaputte Einträge und holt die Zeichnung vom Server neu", async () => {
+    // Server hat die Zeichnung; lokal liefert der Browser für denselben Eintrag nur null (z. B. Chrome nach Absturz)
+    const d = await put({ title: "Mindmap", content: content([el("a", 1)]) });
+    await engine.run();
+    const proto = IDBObjectStore.prototype as unknown as { getAll: (...a: unknown[]) => IDBRequest; get: (...a: unknown[]) => IDBRequest };
+    const origAll = proto.getAll, origGet = proto.get;
+    let broken = true;
+    proto.getAll = function (this: IDBObjectStore, ...a: unknown[]) {
+      const r = origAll.apply(this, a);
+      if (this.name === "docs") r.addEventListener("success", () => { if (broken) Object.defineProperty(r, "result", { value: [null, { id: d.id }] }); }, { once: true });
+      return r;
+    };
+    proto.get = function (this: IDBObjectStore, ...a: unknown[]) {
+      const r = origGet.apply(this, a);
+      if (this.name === "docs") r.addEventListener("success", () => { if (broken) Object.defineProperty(r, "result", { value: null }); }, { once: true });
+      return r;
+    };
+    try {
+      expect(await localStore.allDocs()).toEqual([]);
+      expect(await localStore.getDoc(d.id)).toBeUndefined();
+      await engine.run(); // darf nicht abstürzen; holt die Zeichnung neu
+      expect(engine.state.status).toBe("synced");
+    } finally { broken = false; proto.getAll = origAll; proto.get = origGet; }
+    const healed = await localStore.getDoc(d.id);
+    expect(healed?.title).toBe("Mindmap");
+    expect(versionOf(healed, "a")).toBe(1);
+  });
+});

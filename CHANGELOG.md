@@ -4,6 +4,10 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio: Fix Absturz der Übersicht (15.12.2026)
+
+- „Cannot read properties of null (reading 'projectName')“: Der Browser lieferte für einen Eintrag im Gerätespeicher (IndexedDB) nur `null`, wahrscheinlich nach dem Server-Ausfall bzw. einem Browser-Absturz. Solche Einträge werden jetzt übersprungen, und der nächste Abgleich lädt die Zeichnung neu vom Server. Tests: tests/sync.test.ts, e2e/robust.spec.ts.
+
 ## Drawing Studio: Schreibprobe (13.12.2026)
 
 - Neue Seite „Schreibprobe“ (aus dem Artefakt „Schreibprobe – Aufgaben auf dem iPad“): zufällige Schreibaufgaben, Pencil mit Druck und Handballen-Schutz, Speichern als Zeichnung (Nexus-Abgleich), Export PDF, HTML, PNG und „Für Claude“ (JSON). PDF ohne CDN-Bibliothek.
