@@ -1,0 +1,29 @@
+{
+  "id": "creator-studio",
+  "name": "Creator Suite",
+  "description": "KI-Creator-Plattform für Video, Motion Graphics, Audio und Automatisierung",
+  "webUrl": "http://127.0.0.1:5173",
+  "repositoryUrl": "https://github.com/jrn1401/creator-suite",
+  "status": "development",
+  "version": "0.18.2",
+  "phase": 8,
+  "features": [
+    "video-editor",
+    "motion-library",
+    "prompt-to-video",
+    "ai-model-hub",
+    "generative-media",
+    "beatmaker",
+    "audio-studio",
+    "stems",
+    "dj",
+    "workflows",
+    "automations"
+  ],
+  "infoUrl": "http://127.0.0.1:4000/system/app-info",
+  "updateManifest": "latest.json",
+  "downloads": {
+    "windows": null,
+    "macos": null
+  }
+}

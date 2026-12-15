@@ -1,5 +1,5 @@
 // Service Worker: cached nur die App-Hülle (statische Dateien). Daten (Supabase) werden nie gecacht.
-const VERSION = "cc-v106";
+const VERSION = "cc-v107";
 const SHELL = [
   "./", "index.html", "styles.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
   "lib/api.js", "lib/ui.js", "lib/charts.js", "lib/modules.js", "lib/actions.js",
@@ -24,6 +24,8 @@ self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   // Drawing Studio (draw/) hat einen eigenen Service Worker und eigenen Offline-Cache
   if (url.pathname.startsWith(new URL("draw/", self.registration.scope).pathname)) return;
+  // Creator-Suite-Studio (studio/, gebaut aus jrn1401/creator-suite): nie cachen – immer die aktuelle Version (ADR-0012)
+  if (url.pathname.startsWith(new URL("studio/", self.registration.scope).pathname)) return;
   // Supabase/APIs immer live; nur eigene Dateien cachen (Bibliotheken liegen lokal in vendor/)
   if (url.origin === location.origin) {
     // Netzwerk zuerst (immer aktuell), Cache als Offline-Rückfall

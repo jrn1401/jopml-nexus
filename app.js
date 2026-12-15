@@ -17,7 +17,7 @@ const ROUTES = [
   [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/kinetz$/, "kinetz"],
 ];
 const NAV_GROUPS = [
-  ["Übersicht", [["#/", "dashboard", "Dashboard"], ["#/apps", "box", "Apps"], ["#/kinetz", "cpu", "KI-Netz"], ["#/studio", "sparkles", "KI-Studio"], ["draw/", "draw", "Drawing Studio"], ["#/recht", "book", "Recht & Formulare"]]],
+  ["Übersicht", [["#/", "dashboard", "Dashboard"], ["#/apps", "box", "Apps"], ["studio/", "film", "Creator Suite"], ["#/kinetz", "cpu", "KI-Netz"], ["#/studio", "sparkles", "KI-Studio"], ["draw/", "draw", "Drawing Studio"], ["#/recht", "book", "Recht & Formulare"]]],
   ["Planung", [["#/tasks", "check", "Aufgaben"], ["#/schule", "book", "Schule"], ["#/events", "calendar", "Events"], ["#/projects", "folder", "Projekte"], ["#/files", "file", "Dateien"], ["#/shares", "users", "Teilen & Team"]]],
   ["Online", [["#/web", "globe", "Websites"], ["#/links", "link", "Marketing-Links"], ["#/jopml", "layers", "JOPML"]]],
   ["Geräte", [["#/servers", "server", "Geräte & Server"], ["#/hosting", "rocket", "Hosting"]]],
