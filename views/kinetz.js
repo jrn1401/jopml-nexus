@@ -1,4 +1,4 @@
-// KI-Netz (Admin): Zugangsschlüssel erzeugen und verschicken, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel.
+// KI-Netz-Bausteine für views/creator.js (#/kinetz): Zugangsschlüssel erzeugen und verschicken, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel.
 // Alles über die RPCs nx_ai_* (prüfen cc_is_admin bzw. den Besitzer). Klartext-Schlüssel werden genau einmal angezeigt.
 import { sb, q, rpc } from "../lib/api.js";
 import { CONFIG } from "../config.js";
@@ -10,37 +10,31 @@ const JOB = { queued: ["Wartet", "b-idle"], running: ["Läuft", "b-pri"], done: 
 const card = (headKids, ...body) => h("div.card", h("div.card-head", ...headKids), h("div.card-body", ...body));
 const reload = () => window.dispatchEvent(new Event("hashchange"));
 
-export default async function kinetzView() {
-  let o;
-  try { o = await rpc("nx_ai_admin_overview"); }
+// Daten für die Admin-Ansicht; null = keine Admin-Rechte, "missing" = Migration fehlt.
+export async function loadOverview() {
+  try { return await rpc("nx_ai_admin_overview"); }
   catch (e) {
     const msg = String(e.message || e);
-    if (/does not exist|Could not find the function/.test(msg)) {
-      return h("div", head(), h("div.card", empty("alert", "KI-Netz noch nicht eingerichtet",
-        "Die Datenbank-Migration supabase/migrations/nx_ai_net.sql ist noch nicht eingespielt.")));
-    }
-    if (/Nur für Admins/.test(msg)) return h("div", head(), agentKeys(await myApps()));
+    if (/does not exist|Could not find the function/.test(msg)) return "missing";
+    if (/Nur für Admins/.test(msg)) return null;
     throw e;
   }
-  const apps = await myApps();
+}
+
+export function kinetzStats(o) {
   const online = o.workers.filter((w) => w.online).length;
-  return h("div.stack", { style: { gap: "16px" } }, head(),
-    h("div.grid", { style: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" } },
-      stat("Rechner online", `${online} / ${o.workers.length}`, { ic: "cpu" }),
-      stat("Mitglieder", fmtNum(o.members.length), { ic: "users" }),
-      stat("Wartend / laufend", `${o.queue.queued} / ${o.queue.running}`, { ic: "clock" }),
-      stat("Fertig (24 h)", fmtNum(o.queue.done_24h), { ic: "check", sub: o.queue.failed_24h ? `${o.queue.failed_24h} Fehler` : "keine Fehler" }),
-      stat("Wartet auf Tresor", fmtNum(o.queue.waiting_archive), { ic: "lock", sub: "wird von Oracle abgeholt" })),
-    invites(o.invites), members(o.members), workers(o.workers), recent(o.recent), agentKeys(apps));
+  return h("div.grid", { style: { gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 180px), 1fr))" } },
+    stat("Rechner online", `${online} / ${o.workers.length}`, { ic: "cpu" }),
+    stat("Mitglieder", fmtNum(o.members.length), { ic: "users" }),
+    stat("Wartend / laufend", `${o.queue.queued} / ${o.queue.running}`, { ic: "clock" }),
+    stat("Fertig (24 h)", fmtNum(o.queue.done_24h), { ic: "check", sub: o.queue.failed_24h ? `${o.queue.failed_24h} Fehler` : "keine Fehler" }),
+    stat("Wartet auf Tresor", fmtNum(o.queue.waiting_archive), { ic: "lock", sub: "wird von Oracle abgeholt" }));
 }
 
-function head() {
-  return h("div.page-head", h("div", h("h1", "KI-Netz"),
-    h("p", "KI-Anfragen der Creator Suite: Supabase verteilt, deine PCs und der Oracle-Server rechnen, Oracle archiviert verschlüsselt. Kein offener Port, kein VPN.")),
-    h("div.row", h("a.btn", { href: "ki.html", target: "_blank", rel: "noopener" }, icon("external"), "Creator Suite · KI öffnen")));
-}
+export const missingNote = () => h("div.card", empty("alert", "KI-Netz noch nicht eingerichtet",
+  "Die Datenbank-Migration supabase/migrations/nx_ai_net.sql ist noch nicht eingespielt."));
 
-async function myApps() {
+export async function myApps() {
   try { return await q(sb.from("nx_apps").select("id,name").order("name")); } catch { return []; }
 }
 
@@ -54,7 +48,7 @@ function secretBox(title, value, extra = [], onClose = reload) {
 }
 
 // ---------------- Zugangsschlüssel ----------------
-function invites(list) {
+export function invites(list) {
   const create = () => formModal("Zugangsschlüssel erzeugen", [
     { name: "label", label: "Für wen? (nur für dich sichtbar)", placeholder: "z. B. Lisa", max: 120 },
     { name: "days", label: "Gültig zum Einlösen (Tage)", type: "number", value: 14, min: 1 },
@@ -84,7 +78,7 @@ function invites(list) {
 }
 
 // ---------------- Mitglieder ----------------
-function members(list) {
+export function members(list) {
   const act = (fn) => fn.then(() => { toast("Gespeichert"); reload(); }, toastErr);
   return card([h("h3", icon("users"), "Mitglieder")],
     list.length ? h("div.table-wrap", h("table.table", h("thead", h("tr", h("th", "Konto"), h("th", "Seit"), h("th", "Heute"), h("th", "Status"), h("th", ""))),
@@ -99,7 +93,7 @@ function members(list) {
 }
 
 // ---------------- Rechenknoten ----------------
-function workers(list) {
+export function workers(list) {
   const create = () => formModal("Rechner hinzufügen", [
     { name: "name", label: "Name", placeholder: "z. B. JARON-DESKTOP2 oder oracle-tresor", required: true, max: 80 },
     { name: "role", label: "Art", type: "select", value: "pc", options: [["pc", "PC (rechnet, wenn er an ist)"], ["oracle", "Oracle-Server (Tresor + rund um die Uhr)"]] },
@@ -125,7 +119,7 @@ function workers(list) {
       : empty("cpu", "Noch kein Rechner", "Füge deinen PC und den Oracle-Server hinzu. Sie holen sich Aufgaben selbst ab, es muss kein Port geöffnet werden."));
 }
 
-function recent(list) {
+export function recent(list) {
   if (!list.length) return null;
   return card([h("h3", icon("activity"), "Letzte Anfragen")],
     h("div.table-wrap", h("table.table", h("thead", h("tr", h("th", "Wann"), h("th", "Wer"), h("th", "Modell"), h("th", "Rechner"), h("th", "Status"), h("th", ""))),
@@ -135,7 +129,7 @@ function recent(list) {
 }
 
 // ---------------- Agenten-Schlüssel (Claude + Claude Code) ----------------
-function agentKeys(apps) {
+export function agentKeys(apps) {
   const box = h("div", h("div.spinner"));
   const load = async () => {
     let list = [];

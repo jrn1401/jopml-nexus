@@ -20,7 +20,9 @@ Creator Suite · KI (ki.html, Handy/PC)  ──Google-Login──►  Supabase (
 | --- | --- |
 | `supabase/migrations/nx_ai_net.sql` | Tabellen, RPCs, RLS, Pflege-Job (mehrfach ausführbar) |
 | `ki.html`, `ki.js` | Creator Suite · KI: Google-Login, Schlüssel einlösen, Chat, Verlauf, Tresor laden |
-| `views/kinetz.js` | Nexus › KI-Netz: Zugangsschlüssel, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel |
+| `views/creator.js` | Nexus › KI-Netz · Creator Suite (`#/kinetz`): Übersicht mit Engine-Status, Reiter Creator Suite (Studio eingebettet) und Anmeldung |
+| `views/kinetz.js` | Bausteine der Übersicht: Zugangsschlüssel, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel |
+| `studio/` | Gebaute Creator Suite (Quelle: creator-suite `apps/studio`, `build:nexus`); übernimmt die Nexus-Anmeldung, „Zurück zu Nexus · KI-Netz“ |
 | `agent/ki_worker.py` | Worker für PC und Oracle (nur Standardbibliothek; Tresor braucht `cryptography`) |
 | `tools/ki-netz/setup-linux.sh` | Oracle- bzw. Linux-PC einrichten (Dienst mit Härtung) |
 | `tools/ki-netz/install-windows.ps1` | Windows-PC: Token ablegen, Worker bei Anmeldung starten |
