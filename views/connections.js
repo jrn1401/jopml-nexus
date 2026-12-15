@@ -9,7 +9,7 @@ export default async function connectionsView() {
     const [list, st] = await Promise.all([connectionsList(draw), rpc("cc_workspace_stats").catch(() => null)]);
     const kv = (k, v) => h("div.list-item", h("div.li-main", h("div.li-title", k)), h("strong", String(v)));
     wrap.replaceChildren(
-      h("div.page-head", h("div", h("h1", "Verbindungen"), h("p", "API-Schlüssel einfügen – Dienst wird erkannt, geprüft, verschlüsselt gespeichert und stündlich abgerufen.")),
+      h("div.page-head", h("div", h("h1", "API-Schlüssel"), h("p", "Schlüssel einfügen (beliebig viele, auch mehrere pro Anbieter) – Dienst wird erkannt, geprüft, verschlüsselt gespeichert und stündlich abgerufen.")),
         h("div.row", { style: { gap: "8px" } },
           h("button.btn", { onclick: async (e) => { e.currentTarget.disabled = true; try { const r = await nx("sync"); const bad = r.results.filter((x) => x.error).length; toast(bad ? `${bad} Fehler` : `${r.results.length} aktualisiert`, bad ? "err" : "ok"); draw(); } catch (er) { toastErr(er); } } }, icon("refresh"), "Alle abrufen"),
           h("button.btn.primary", { onclick: () => connectDialog(draw) }, icon("plus"), "Verbinden"))),

@@ -64,6 +64,51 @@ for (const path of ["m.html", "ki.html", "start.html"]) {
   await ctx.close();
 }
 
+// 5) + 6) Module statt langer Menüs – mit gespieltem Server (Admin und normaler Nutzer)
+async function openFake(path, who) {
+  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/gstatic\.com|accounts\.google\.com/, (r) => r.abort());
+  await page.route(/supabase\.co/, (r) => {
+    const u = r.request().url();
+    const body = /rpc\/cc_whoami/.test(u) ? who : /rpc\/cc_public_config/.test(u) ? { features: {} } : /\/rpc\/(cc_guest_list|cc_tasks_all|\w+_list)\b/.test(u) ? [] : /\/rpc\//.test(u) ? null : [];
+    return r.fulfill({ status: 200, contentType: "application/json", headers: { "content-range": "0-0/0", "access-control-allow-origin": "*", "access-control-expose-headers": "content-range" }, body: JSON.stringify(body) });
+  });
+  await page.addInitScript(() => {
+    const exp = Math.floor(Date.now() / 1000) + 3600;
+    localStorage.setItem("cc-auth", JSON.stringify({ access_token: "x.eyJleHAiOjk5OTk5OTk5OTl9.y", refresh_token: "r", expires_at: exp, expires_in: 3600, token_type: "bearer", user: { id: "00000000-0000-0000-0000-000000000001", email: "test@example.org", user_metadata: {} } }));
+  });
+  await page.goto(BASE + path, { waitUntil: "load" });
+  return { page, ctx, errors };
+}
+{
+  const { page, ctx, errors } = await openFake("#/hosting", { admin: true, email: "test@example.org", id: "00000000-0000-0000-0000-000000000001" });
+  await page.waitForSelector(".sidebar .nav a[data-hub]", { timeout: 20000 }).catch(() => {});
+  const hubs = await page.locator(".sidebar .nav a[data-hub]").count();
+  check(hubs >= 6 && hubs <= 8, `Admin: Seitenleiste hat wenige Module (${hubs})`);
+  await page.waitForSelector(".hub-tabs a.on", { timeout: 15000 }).catch(() => {});
+  check((await page.locator(".hub-tabs a.on").textContent().catch(() => ""))?.includes("Hosting"), "Admin: #/hosting liegt im Modul „Geräte & Server“ mit Reitern");
+  check(await page.locator('.sidebar a[data-hub="geraete"].active').count() === 1, "Admin: Modul „Geräte & Server“ ist markiert");
+  check(await page.locator('.hub-tabs a[href="#/betrieb"]').count() === 1, "Admin: Heim-PC ist Reiter in „Geräte & Server“");
+  check(errors.length === 0, `Admin-Module: keine JavaScript-Fehler ${errors.join(" | ")}`);
+  await ctx.close();
+}
+{
+  const { page, ctx, errors } = await openFake("#/events", { admin: false, email: "test@example.org", id: "00000000-0000-0000-0000-000000000001" });
+  await page.waitForSelector(".ws-nav a[data-hub]", { timeout: 20000 }).catch(() => {});
+  const hubs = await page.locator(".ws-nav a[data-hub]").count();
+  check(hubs >= 4 && hubs <= 7, `Nutzer: Kopfleiste hat wenige Module (${hubs})`);
+  for (const r of ["#/verbindungen", "#/apps", "#/kinetz", "#/studio"]) {
+    await page.evaluate((h) => { location.hash = h; }, r);
+    await page.waitForSelector(`.hub-tabs a[href="${r}"].on`, { timeout: 15000 }).catch(() => {});
+    check(await page.locator(`.hub-tabs a[href="${r}"].on`).count() === 1, `Nutzer: ${r} ist erreichbar und als Reiter markiert`);
+  }
+  check(errors.length === 0, `Nutzer-Module: keine JavaScript-Fehler ${errors.join(" | ")}`);
+  await ctx.close();
+}
+
 await browser.close();
 if (fails.length) { console.log(`\n${fails.length} Prüfung(en) fehlgeschlagen.`); process.exit(1); }
 console.log("\nSMOKE-TEST BESTANDEN");

@@ -276,7 +276,18 @@ async function localAI(system: string, msgs: { role: string; text: string }[], a
   await SVC.from("cc_device_requests").update({ status: "error", error: "Zeitüberschreitung", done_at: new Date().toISOString() }).eq("id", req.id).in("status", ["pending", "sent"]);
   return null;
 }
-async function llm(system: string, msgs: { role: string; text: string }[], own: { provider: string; key: string } | null, asJson = false, prefer = "auto", maxTok = 2000, admin = false) {
+type OwnKey = { provider: string; key: string };
+// Eigene KI-Schlüssel: beliebig viele (auch mehrere pro Anbieter, z. B. mehrere Gemini-Konten).
+// Reihenfolge wechselt jede Minute, damit sich die Last verteilt; ist einer am Limit, nimmt Nexus automatisch den nächsten.
+async function ownKeys(db: SupabaseClient, conns: any[] | null): Promise<OwnKey[] | null> {
+  const list = (conns ?? []).filter((c: any) => ["groq", "gemini", "openai", "nvidia"].includes(c.provider) && c.status !== "error").slice(0, 10);
+  const keys = (await Promise.all(list.map(async (c: any) => { const { data: k } = await db.rpc("cc_conn_secret", { p_id: c.id }); return k ? { provider: c.provider, key: String(k) } : null; }))).filter(Boolean) as OwnKey[];
+  if (!keys.length) return null;
+  const off = Math.floor(Date.now() / 60_000) % keys.length;
+  return [...keys.slice(off), ...keys.slice(0, off)];
+}
+async function llm(system: string, msgs: { role: string; text: string }[], ownIn: OwnKey | OwnKey[] | null, asJson = false, prefer = "auto", maxTok = 2000, admin = false) {
+  const owns: OwnKey[] = Array.isArray(ownIn) ? ownIn : ownIn ? [ownIn] : [];
   const pick = MODELS.find((m) => m.id === prefer);
   if (pick?.provider === "local") {
     if (!admin) throw new HttpErr(403, "Die lokale KI steht nur dem Besitzer des Geräts zur Verfügung.");
@@ -288,7 +299,7 @@ async function llm(system: string, msgs: { role: string; text: string }[], own: 
   const call = async (provider: string, key: string) => {
     if (provider === "gemini") {
       const list = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"];
-      if (pick?.provider === "gemini" && (pick.model !== "gemini-2.5-pro" || key === own?.key)) list.unshift(pick.model);
+      if (pick?.provider === "gemini" && (pick.model !== "gemini-2.5-pro" || owns.some((o) => o.key === key))) list.unshift(pick.model);
       for (const model of [...new Set(list)]) {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
           body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: msgs.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] })), generationConfig: { temperature: 0.3, maxOutputTokens: maxTok, ...(asJson ? { responseMimeType: "application/json" } : {}) } }) });
@@ -313,12 +324,12 @@ async function llm(system: string, msgs: { role: string; text: string }[], own: 
     models = [];
     return null;
   };
-  if (own && (!pick || pick.provider === own.provider)) { const o = await call(own.provider, own.key); if (o) return { ...o, provider: own.provider, own: true }; }
+  for (const k of owns.filter((x) => !pick || pick.provider === x.provider)) { const o = await call(k.provider, k.key); if (o) return { ...o, provider: k.provider, own: true }; }
   // gewähltes Plattform-Modell zuerst (Pro-Modelle nur mit eigenem Schlüssel)
   const order: [string, string][] = [["gemini", "GEMINI_API_KEY"], ["groq", "GROQ_API_KEY"], ["nvidia", "*nvidia"]];
   if (pick?.provider === "groq") order.unshift(order.splice(1, 1)[0]);
   if (pick?.provider === "nvidia") order.unshift(order.splice(2, 1)[0]);
-  if (own && pick && pick.provider !== own.provider) { const o = await call(own.provider, own.key); if (o) return { ...o, provider: own.provider, own: true }; }
+  if (pick) for (const k of owns.filter((x) => x.provider !== pick.provider)) { const o = await call(k.provider, k.key); if (o) return { ...o, provider: k.provider, own: true }; }
   for (const [prov, env] of order) {
     const k = env === "*nvidia" ? nvidiaKey() : Deno.env.get(env); if (!k) continue;
     const o = await call(prov, k); if (o) return { ...o, provider: prov, own: false };
@@ -327,9 +338,9 @@ async function llm(system: string, msgs: { role: string; text: string }[], own: 
 }
 
 // Dokument (PDF/Foto) direkt an Gemini geben – für Rechnungen, Verträge, Angebote, Ticketlisten
-async function llmFile(system: string, text: string, file: { mime: string; data: string }, own: { provider: string; key: string } | null, asJson: boolean, maxTok: number) {
+async function llmFile(system: string, text: string, file: { mime: string; data: string }, ownIn: OwnKey | OwnKey[] | null, asJson: boolean, maxTok: number) {
   const keys: [string, boolean][] = [];
-  if (own?.provider === "gemini") keys.push([own.key, true]);
+  for (const o of Array.isArray(ownIn) ? ownIn : ownIn ? [ownIn] : []) if (o.provider === "gemini") keys.push([o.key, true]);
   const pk = Deno.env.get("GEMINI_API_KEY"); if (pk) keys.push([pk, false]);
   for (const [key, isOwn] of keys) {
     for (const model of ["gemini-flash-latest", "gemini-2.5-flash", "gemini-flash-lite-latest"]) {
@@ -697,8 +708,7 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
     }
     const { data: conns } = await db.from("cc_connections").select("id,provider,label,account,status,last_sync,last_error").eq("owner_id", w.uid);
     const aiConn = (conns ?? []).find((c: any) => ["groq", "gemini", "openai", "nvidia"].includes(c.provider) && c.status !== "error");
-    let own: any = null;
-    if (aiConn) { const { data: k } = await db.rpc("cc_conn_secret", { p_id: aiConn.id }); if (k) own = { provider: aiConn.provider, key: k }; }
+    const own = aiConn ? await ownKeys(db, conns) : null;
     const today = new Date().toISOString().slice(0, 10);
     const { data: use } = await db.from("nx_ai_usage").select("requests,tokens").eq("owner_id", w.uid).eq("day", today).maybeSingle();
     const lim = w.guest ? AI_GUEST : AI_DAILY;
@@ -730,7 +740,7 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
     let sources: any[] = [], researched = false, learned = false, tokens = out.tokens || 0, requests = out.own ? 0 : 1;
     const wantResearch = b.research === true || (out.provider !== "local" && (pj.needs_research === true || pj.confidence === "low"));
     if (wantResearch) {
-      const ownGem = own?.provider === "gemini" ? own.key : null;
+      const ownGem = own?.find((o) => o.provider === "gemini")?.key ?? null;
       const rr = await research(`${rest || q}${b.research === true && b.previous_answer ? `\n\n(Die bisherige Antwort hat nicht geholfen: ${String(b.previous_answer).slice(0, 600)})` : ""}`, ownGem);
       if (rr) {
         answer = rr.text; sources = rr.sources; researched = true; tokens += rr.tokens || 0; if (!ownGem) requests++;
@@ -785,8 +795,7 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
     }
     const { data: conns } = await db.from("cc_connections").select("id,provider,status").eq("owner_id", w.uid);
     const aiConn = (conns ?? []).find((c: any) => ["groq", "gemini", "openai", "nvidia"].includes(c.provider) && c.status !== "error");
-    let own: any = null;
-    if (aiConn) { const { data: k } = await db.rpc("cc_conn_secret", { p_id: aiConn.id }); if (k) own = { provider: aiConn.provider, key: k }; }
+    const own = aiConn ? await ownKeys(db, conns) : null;
     const today = new Date().toISOString().slice(0, 10);
     const { data: use } = await db.from("nx_ai_usage").select("requests,tokens").eq("owner_id", w.uid).eq("day", today).maybeSingle();
     const lim = w.guest ? AI_GUEST : AI_DAILY;
