@@ -601,3 +601,20 @@ select.ds-input, .ds-chips select { appearance: none; padding-right: 28px; backg
 .ds-pal-custom input[type="color"] { width: 36px; height: 34px; padding: 0; border: 1px solid var(--ds-line-2); border-radius: 6px; background: none; flex: none; cursor: pointer; }
 .ds-pal-custom .ds-input { flex: 1 1 auto; min-width: 0; font-family: var(--ds-mono); }
 .ds-pal-custom .ds-btn { flex: none; }
+
+/* Schreibprobe (Handschrift für Claude) – Aufbau wie das Original-Artefakt */
+.ds-hw { position: fixed; inset: 0; display: flex; flex-direction: column; background: #eeeeea; color: #222; padding-top: env(safe-area-inset-top);
+  font-family: system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden; }
+.ds-hw-top { padding: 10px 16px; background: #fff; border-bottom: 1px solid #ddd; display: flex; align-items: center; gap: 12px; }
+.ds-hw-back { border: 1px solid #bbb; background: #fafafa; border-radius: 10px; width: 40px; height: 40px; display: grid; place-items: center; color: #222; cursor: pointer; flex: none; }
+.ds-hw-meta { flex: 1; min-width: 0; }
+.ds-hw-type { font-size: 11px; color: #666; text-transform: uppercase; letter-spacing: .05em; }
+.ds-hw-prompt { font-size: 22px; font-weight: 600; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-hw-count { font-size: 13px; color: #666; white-space: nowrap; }
+.ds-hw-pad { flex: 1; min-height: 0; position: relative; background: #fff; margin: 8px; box-shadow: 0 0 0 1px #ddd; }
+.ds-hw-pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.ds-hw-help { font-size: 12px; color: #777; padding: 0 12px 6px; background: #fff; }
+.ds-hw-bar { display: flex; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #ddd; flex-wrap: wrap; align-items: center; }
+.ds-hw-bar button { font: 15px system-ui, -apple-system, sans-serif; padding: 10px 12px; border-radius: 10px; border: 1px solid #bbb; background: #fafafa; color: #222; cursor: pointer; }
+.ds-hw-bar button.is-primary { background: #222; color: #fff; border-color: #222; }
+.ds-hw-status { font-size: 13px; color: #555; margin-left: auto; min-width: 0; }
