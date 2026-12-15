@@ -1,6 +1,6 @@
 // Dokumentübersicht: Suche, Favoriten, Projekte, Papierkorb, Vorlagen, Import.
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Copy, FileJson, FolderOpen, LayoutTemplate, MoreHorizontal, Plus, RotateCcw, Search, Settings, Star, Trash2, Upload, Users, Pencil, Folder } from "lucide-react";
+import { ArrowLeft, Copy, FileJson, FolderOpen, LayoutTemplate, MoreHorizontal, Plus, RotateCcw, Search, Settings, Star, Trash2, Upload, Users, Pencil, PenLine, Folder } from "lucide-react";
 import type { DrawingDoc } from "../core/doc.ts";
 import { toNativeFile, NATIVE_EXT } from "../core/doc.ts";
 import { TEMPLATES } from "../core/templates.ts";
@@ -84,7 +84,8 @@ export function Overview({ open }: { open: (id: string) => void }) {
           <button type="button" className="ds-new-card is-primary" onClick={create}><Plus size={22} /><span>Neue Zeichnung</span><small>leere Arbeitsfläche</small></button>
           <button type="button" className="ds-new-card" onClick={() => setShowTemplates(true)}><LayoutTemplate size={22} /><span>Aus Vorlage</span><small>{TEMPLATES.length} Vorlagen</small></button>
           <button type="button" className="ds-new-card" onClick={doImport}><Upload size={22} /><span>Importieren</span><small>.nexusdraw · .excalidraw · JSON</small></button>
-          {TEMPLATES.slice(0, 3).map((t) => (
+          <button type="button" className="ds-new-card" onClick={() => { location.hash = "#/schreibprobe"; }}><PenLine size={22} /><span>Schreibprobe</span><small>Handschrift für Claude</small></button>
+          {TEMPLATES.slice(0, 2).map((t) => (
             <button key={t.id} type="button" className="ds-new-card is-quiet" onClick={async () => open((await createFromTemplate(t.id)).id)}><span>{t.name}</span><small>{t.description}</small></button>
           ))}
         </section>

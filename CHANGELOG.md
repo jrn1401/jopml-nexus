@@ -4,6 +4,10 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Drawing Studio: Schreibprobe (13.12.2026)
+
+- Neue Seite „Schreibprobe“ (aus dem Artefakt „Schreibprobe – Aufgaben auf dem iPad“): zufällige Schreibaufgaben, Pencil mit Druck und Handballen-Schutz, Speichern als Zeichnung (Nexus-Abgleich), Export PDF, HTML, PNG und „Für Claude“ (JSON). PDF ohne CDN-Bibliothek.
+
 ## Claude-Status-Display (13.12.2026)
 
 - **`claude-display/`**: kleines Status-Display für Claude Code nach Skizze (Status, Kontingent 5 h/7 Tage, Hinweise, laufende Sitzungen, Fortschritt in Prozent). Web-Anzeige unter `claude-display/` (auch für altes Handy/Tablet), Firmware für das ESP32 „Cheap Yellow Display“ unter `claude-display/firmware/cyd`.
