@@ -31,7 +31,7 @@ async function start() {
 
 function shell(...kids) {
   return clear(root, h("div.ki-wrap", h("div.ki-top", h("h1", "Creator Suite · KI"),
-    h("div.row", { style: { gap: "6px" } }, h("a.btn.ghost.sm", { href: "./" }, "Nexus"),
+    h("div.row", { style: { gap: "6px" } }, h("a.btn.ghost.sm", { href: "./#/kinetz" }, "Nexus"), h("a.btn.sm", { href: "studio/" }, "Creator Suite"),
       h("button.btn.ghost.sm", { onclick: async () => { await sb.auth.signOut(); location.reload(); } }, "Abmelden"))), ...kids));
 }
 
