@@ -71,6 +71,8 @@ async function boot() {
     window.addEventListener("hashchange", showPublic);
     return showPublic();
   }
+  // Zwei-Faktor: hat das Konto eine Authenticator-App, erst den Code abfragen
+  { const ks = await import("./lib/kontosec.js"); if (await ks.needsSecondFactor()) return ks.secondFactorGate(root, { appName: CONFIG.appName, onDone: () => location.reload() }); }
   let who;
   // Server weg (z. B. Datenbank-Neustart)? Dann NICHT die Anmeldeseite zeigen, sondern klar sagen, was los ist.
   try { who = await rpc("cc_whoami"); } catch (e) { return (await serverUp()) ? renderLogin(errMsg(e)) : renderOffline(); }
@@ -82,6 +84,7 @@ async function boot() {
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     if (!who?.email && !who?.anonymous) { await sb.auth.signOut({ scope: "local" }); return renderLogin("Dieses Konto hat keine bestätigte E-Mail-Adresse."); }
     sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+    if (!who?.anonymous) logLogin();
     const { renderWorkspace } = await import("./views/workspace.js");
     await renderWorkspace(root, who);
     const { finishUpgrade } = await import("./lib/upgrade.js");
