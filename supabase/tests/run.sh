@@ -16,3 +16,4 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/mcp_stub.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_mcp_links.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_mcp_links.sql >/dev/null   # mehrfach ausführbar
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_mcp_links.test.sql
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_my_security.test.sql
