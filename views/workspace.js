@@ -96,6 +96,7 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (hash === "#/ki-link" && !guest) { const { kiLinkPage } = await import("./kilink.js"); node = await kiLinkPage(); }
       else if (/^#\/recht(\/\w+)?$/.test(hash)) { const { rechtPage } = await import("./recht.js"); node = await rechtPage(hash.split("/")[2] || "", { admin: !!who.admin }); }
       else if (/^#\/studio(\/\w+)?$/.test(hash)) { const { studioPage } = await import("./studio.js"); node = await studioPage(hash.split("/")[2] || "", { admin: !!who.admin, uid: who.id }); }
       else node = await overview();
@@ -289,6 +290,7 @@ export async function renderWorkspace(root, who) {
           h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Mit der Handy-App bekommst du Benachrichtigungen (fällige Aufgaben, Website-Ausfälle) und siehst das Wichtigste auf einen Blick. Dort kannst du auch Leute ohne Konto einladen."),
           h("div.row.wrap", appButton(), h("a.btn", { href: "m.html" }, "Handy-App öffnen")))),
         h("section.card", h("div.card-head", h("h3", "Konto & Daten")), h("div.card-body", h("div.list",
+          guest ? null : h("div.list-item", h("div.li-main", h("div.li-title", "KI-Link für Claude, ChatGPT, Gemini"), h("div.li-sub", "Deine KI trägt direkt in dein Konto ein, plant Events, hilft bei Websites")), h("a.btn.sm", { href: "#/ki-link" }, icon("link"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "KI-Wissen"), h("div.li-sub", "Was die KI gelernt hat – ansehen, ergänzen, vergessen")), h("button.btn.sm", { onclick: () => memoryDialog() }, icon("sparkles"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Meine Daten exportieren"), h("div.li-sub", "Projekte und Verbindungen als JSON (ohne Schlüssel)")), h("button.btn.sm", { onclick: exportData }, icon("download"), "Export")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Abmelden")), h("button.btn.sm", { onclick: async () => { await sb.auth.signOut({ scope: "local" }); location.hash = ""; location.reload(); } }, icon("logout"), "Abmelden")),
