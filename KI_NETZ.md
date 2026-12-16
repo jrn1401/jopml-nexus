@@ -19,7 +19,7 @@ Creator Suite · KI (ki.html, Handy/PC)  ──Google-Login──►  Supabase (
 | Datei | Zweck |
 | --- | --- |
 | `supabase/migrations/nx_ai_net.sql` | Tabellen, RPCs, RLS, Pflege-Job (mehrfach ausführbar) |
-| `ki.html`, `ki.js` | Creator Suite · KI: Google-Login, Schlüssel einlösen, Chat, Verlauf, Tresor laden |
+| `ki.html`, `ki.js` | Eingang: Google-Login, Schlüssel einlösen oder beitreten, dann weiter zum KI-Chat in der Creator Suite (`studio/`) |
 | `views/creator.js` | Nexus › KI-Netz · Creator Suite (`#/kinetz`): Übersicht mit Engine-Status, Reiter Creator Suite (Studio eingebettet) und Anmeldung |
 | `views/kinetz.js` | Bausteine der Übersicht: Zugangsschlüssel, Mitglieder, Rechenknoten, Warteschlange, Agenten-Schlüssel |
 | `studio/` | Gebaute Creator Suite (Quelle: creator-suite `apps/studio`, `build:nexus`); übernimmt die Nexus-Anmeldung, „Zurück zu Nexus · KI-Netz“ |
@@ -113,3 +113,18 @@ werden, wenn sie 7 Tage kaum ausgelastet ist; gestoppt heißt nicht gelöscht �
 python3 -m unittest agent/test_ki_worker.py
 sudo -u postgres bash supabase/tests/run.sh      # braucht ein lokales PostgreSQL 16+
 ```
+
+## KI-Schlüssel gemeinsam mit der Creator Suite (`nx_ai_keys_share.sql`)
+
+Eine Quelle für die KI-Schlüssel (Gemini, Groq, OpenAI, Anthropic, NVIDIA, Mistral, OpenRouter, DeepSeek, xAI, Together,
+Cerebras, fal, ElevenLabs), beide Richtungen:
+
+1. Nexus › KI-Netz · Creator Suite › „KI-Schlüssel mit der Creator Suite teilen“ › **Verbinden** zeigt einmal einen
+   Verbindungsschlüssel `nxs_…` (90 Tage gültig, neu erzeugen = alter sofort ungültig).
+2. Creator Suite › Einstellungen › „KI-Schlüssel aus Nexus“ einfügen. Die Engine speichert ihn mit AES-256-GCM und gleicht
+   ab: fehlende Anbieter kommen aus Nexus, in der Suite eingetragene Schlüssel gehen nach Nexus (Vault).
+- Klartext nur zwischen Supabase und der Engine (Server), nie im Browser; Nexus-Schlüssel bleiben im Supabase Vault.
+- RPCs: `nx_ai_keylink_create|revoke|status` (angemeldet), `nx_ai_keylink_pull|push` (nur mit `nxs_`, 60/Stunde).
+- Mehrere Schlüssel pro Anbieter bleiben in Nexus erhalten und werden dort abwechselnd genutzt; die Suite nimmt je Anbieter
+  den neuesten und fällt bei Limit auf den nächsten Anbieter zurück.
+- Der frühere KI-Netz-Chat (`ki.html`) ist entfernt: Der eine KI-Chat ist die Creator Suite.

@@ -17,6 +17,11 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_handoff.sql >/dev/null  
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_net.test.sql
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_public.test.sql
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_handoff.test.sql
+# KI-Schlüssel teilen (nx_ai_keys_share.sql) – braucht Vault-/Verbindungs-Ersatz
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/keys_stub.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_keys_share.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_keys_share.sql >/dev/null   # mehrfach ausführbar
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_keys_share.test.sql
 # Tarife & Limits (nx_plans.sql)
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/plans_stub.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_plans.sql >/dev/null

@@ -6,6 +6,8 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 
 ## KI-Netz für alle (16.12.2026)
 
+- **KI-Schlüssel gemeinsam mit der Creator Suite** (beide Richtungen): Verbindungsschlüssel `nxs_…` in KI-Netz · Creator Suite, Migration `nx_ai_keys_share.sql` (+ Tests). Klartext nie im Browser.
+- **Ein KI-Chat:** Der eigene KI-Netz-Chat (`ki.html`) ist entfernt; die Seite bleibt Eingang (Anmeldung, Schlüssel einlösen, beitreten) und führt zum KI-Chat der Creator Suite. Knopf „KI-Chat“ öffnet die Creator Suite.
 - **Zugang nur mit Mitgliedschaft** – für KI-Netz und Creator Suite. Mitglied wird man per Zugangsschlüssel von jrn (Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen/Tag) oder mit „Kostenlos beitreten“ (Stufe „Basis“, 20/Tag). Stufe „Abo“ ist vorgesehen, Bezahlung kommt später. Einlösen stuft von Basis auf Freund hoch.
 - **Eigene PCs für alle:** „PC hinzufügen“ erzeugt ein eigenes Token und zeigt das Setup für Windows und Linux (lädt den Worker von der Nexus-Seite, kein Repo nötig). Jeder aktive eigene PC gibt +100 Anfragen am Tag (höchstens 3).
 - **Datenschutz:** PCs anderer Mitglieder („Community“) bekommen nur Aufgaben ihres Besitzers oder von Personen, die „Teilen“ einschalten. Vertrauenswürdig sind nur Admin-PCs (auch für den Tresor).
