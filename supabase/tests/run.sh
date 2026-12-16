@@ -22,6 +22,11 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/plans_stub.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_plans.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_plans.sql >/dev/null   # mehrfach ausführbar
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_plans.test.sql
+# Alle Funktionen für alle (nx_for_all.sql): Schule, Dateien, Kurzlinks, Verbrauch
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/forall_stub.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_for_all.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_for_all.sql >/dev/null   # mehrfach ausführbar
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_for_all.test.sql
 # Persönlicher KI-Link (nx_mcp_links.sql) – eigene, frische Datenbank (Stubs überschneiden sich mit den Tarif-Stubs)
 dropdb --if-exists "$DB" && createdb "$DB"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/supabase_stub.sql >/dev/null 2>&1

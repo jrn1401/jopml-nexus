@@ -8,11 +8,14 @@ import { CONFIG } from "../config.js";
 const CHANNELS = ["instagram", "tiktok", "whatsapp", "flyer", "story", "bio", "freunde", "website", "sonstiges"];
 export const shortUrl = (slug) => `${CONFIG.supabaseUrl}/functions/v1/nx-hub/l/${slug}`;
 
-export default async function linksView() {
+// Admin: cc_links (Statistik cc_links_stats). Nutzer: eigene nx_links (nx_links_stats), Events aus nx_events.
+export default async function linksView({ user = false } = {}) {
+  const T = user ? "nx_links" : "cc_links";
   const root = h("div");
-  const events = await q(sb.from("cc_events").select("id,name,metadata").neq("status", "cancelled").order("event_date"));
+  const events = await q(user ? sb.from("nx_events").select("id,name").neq("status", "cancelled").order("event_date")
+    : sb.from("cc_events").select("id,name,metadata").neq("status", "cancelled").order("event_date")).catch(() => []);
   async function load() {
-    const s = await rpc("cc_links_stats", { p_days: 30 });
+    const s = await rpc(user ? "nx_links_stats" : "cc_links_stats", { p_days: 30 });
     const total = s.links.reduce((a, l) => a + l.clicks, 0), recent = s.links.reduce((a, l) => a + l.recent, 0);
     const best = s.channels.filter((c) => c.clicks > 0)[0];
     clear(root, 
@@ -33,7 +36,7 @@ export default async function linksView() {
           h("button.icon-btn", { title: "Link kopieren", "aria-label": "Kopieren", onclick: () => copyText(shortUrl(l.slug)) }, icon("copy")),
           h("button.icon-btn", { title: "QR-Code für Flyer", "aria-label": "QR-Code", onclick: () => qr(l) }, icon("eye")),
           h("button.icon-btn", { "aria-label": "Bearbeiten", onclick: () => edit(l) }, icon("edit")),
-          h("button.icon-btn", { "aria-label": "Löschen", onclick: async () => { if (await confirmDialog("Link löschen?", `„${l.label || l.slug}“ funktioniert danach nicht mehr – auch nicht auf schon gedruckten Flyern.`, { ok: "Löschen" })) { await q(sb.from("cc_links").delete().eq("id", l.id)); load(); } } }, icon("trash"))))))),
+          h("button.icon-btn", { "aria-label": "Löschen", onclick: async () => { if (await confirmDialog("Link löschen?", `„${l.label || l.slug}“ funktioniert danach nicht mehr – auch nicht auf schon gedruckten Flyern.`, { ok: "Löschen" })) { try { await q(sb.from(T).delete().eq("id", l.id)); load(); } catch (e) { toastErr(e); } } } }, icon("trash"))))))),
       ] : h("div.card", empty("link", "Noch keine Links", "Lege für jeden Kanal einen eigenen Link zu deiner Ticket- oder Event-Seite an – z. B. einen für die Instagram-Bio, einen für TikTok und einen als QR-Code auf dem Flyer. Dann siehst du, was wirklich funktioniert.",
         h("button.btn.primary", { onclick: () => edit() }, icon("plus"), "Ersten Link anlegen"))),
       h("p.faint", { style: { fontSize: "12.5px", marginTop: "14px" } }, "Gezählt werden nur Klicks (Zeit, Gerätetyp, verweisende Seite) – keine IP-Adressen, keine Cookies. Vorschau-Abrufe von WhatsApp, Instagram & Co. werden nicht mitgezählt. Ob aus einem Klick ein Ticketkauf wird, kann Eventfrog nicht zurückmelden."));
@@ -42,7 +45,7 @@ export default async function linksView() {
     const ef = events.find((e) => e.metadata?.eventfrog?.url);
     formModal(l ? "Link bearbeiten" : "Neuer Tracking-Link", [
       { name: "label", label: "Bezeichnung", required: true, max: 120, value: l?.label, placeholder: "z. B. Instagram-Bio" },
-      { name: "target", label: "Ziel (wohin der Link führt)", required: true, max: 1000, value: l?.target || ef?.metadata?.eventfrog?.url || "https://raveanation.netlify.app/", placeholder: "https://…" },
+      { name: "target", label: "Ziel (wohin der Link führt)", required: true, max: 1000, value: l?.target || ef?.metadata?.eventfrog?.url || (user ? "" : "https://raveanation.netlify.app/"), placeholder: "https://…" },
       { name: "channel", label: "Kanal", type: "select", value: l?.channel || "instagram", half: true, options: CHANNELS.map((c) => [c, c[0].toUpperCase() + c.slice(1)]) },
       { name: "slug", label: "Kurzname im Link", required: true, max: 40, value: l?.slug || "", half: true, placeholder: "rave-insta", hint: "Kleinbuchstaben, Zahlen, Bindestrich" },
       { name: "event_id", label: "Event (optional)", type: "select", value: l?.event_id || "", options: [["", "– keins –"], ...events.map((e) => [e.id, e.name])] },
@@ -51,8 +54,8 @@ export default async function linksView() {
       if (!/^[a-z0-9-]{3,40}$/.test(slug)) throw new Error("Kurzname: 3–40 Zeichen, nur Kleinbuchstaben, Zahlen und Bindestrich.");
       if (!/^https?:\/\//i.test(v.target)) throw new Error("Das Ziel muss mit https:// beginnen.");
       const row = { label: v.label, target: v.target, channel: v.channel, slug, event_id: v.event_id || null };
-      const { error } = l ? await sb.from("cc_links").update(row).eq("id", l.id) : await sb.from("cc_links").insert(row);
-      if (error) throw new Error(/duplicate|unique/i.test(error.message) ? "Diesen Kurznamen gibt es schon." : error.message);
+      const { error } = l ? await sb.from(T).update(row).eq("id", l.id) : await sb.from(T).insert(row);
+      if (error) throw new Error(/duplicate|unique|gibt es schon/i.test(error.message) ? "Diesen Kurznamen gibt es schon." : error.message);
       toast("Gespeichert"); load();
     }, { submit: l ? "Speichern" : "Anlegen" });
   }
