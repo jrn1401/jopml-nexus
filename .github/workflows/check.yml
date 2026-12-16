@@ -37,3 +37,11 @@ jobs:
           sudo systemctl start postgresql
           sudo cp -r supabase /tmp/sb && sudo chown -R postgres /tmp/sb
           sudo -u postgres bash /tmp/sb/tests/run.sh
+  nx-api-auto:
+    # Automatische Modellwahl + Rechtsfrage-Erkennung im KI-Chat
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: npx --yes deno@2 test supabase/functions/nx-api/autopick.test.ts

@@ -2,6 +2,7 @@
 // Auth: Supabase-JWT eines angemeldeten Nutzers mit bestätigter E-Mail (jeder sieht nur seine Daten) – oder x-cc-key mit Scope „sync“ (Cron).
 // Schlüssel werden ausschließlich im Supabase Vault gespeichert (cc_conn_store) und nie an den Browser zurückgegeben.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { autoModel, LEGAL_HINT } from "./autopick.ts";
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -732,7 +733,10 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
       (mem.length ? "\n\nGELERNTES WISSEN (früher gelöst – bevorzugt verwenden):\n" + mem.map((m: any, i: number) => `[${i + 1}] Problem: ${m.problem}\nLösung: ${String(m.solution).slice(0, 1500)}`).join("\n\n") : "") +
       (focus ? `\n\nFOKUS – ${focus.label.toUpperCase()} „${focus.name}“ (wichtigster Kontext):\n${focus.text.slice(0, 32000)}` : "") +
       "\n\nKONTEXT:\n" + ctx.slice(0, focus ? 12000 : 40000) + "\n\n" + RESPONSE_FORMAT;
-    const out = await llm(system, [...hist, { role: "user", text: q }], own, true, String(b.model && b.model !== "auto" ? b.model : prefs.model ?? "auto"), 2000, w.admin === true);
+    let choice = String(b.model && b.model !== "auto" ? b.model : prefs.model ?? "auto");
+    const auto = autoModel(rest || q, { historyLen: hist.length });
+    if (choice === "auto") choice = auto.id;
+    const out = await llm(system + (auto.legal ? LEGAL_HINT : ""), [...hist, { role: "user", text: q }], own, true, choice, 2000, w.admin === true);
     const pj = parseJsonLoose(out.text) ?? {};
     let remembered: string[] = [];
     if (prefs.learn && !w.guest && Array.isArray(pj.remember_user)) remembered = await learnFacts(db, w.uid, pj.remember_user, "chat");
@@ -753,7 +757,7 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
     }
     for (const a of (Array.isArray(pj.actions) ? pj.actions : []).slice(0, 3)) { const r = await runAction(w, { ...a, _project: focus && (b.context?.type ?? "project") === "project" ? String(b.context?.id ?? b.project_id) : null }, db); if (r) actions.push(r); }
     if (requests) await db.from("nx_ai_usage").upsert({ owner_id: w.uid, day: today, requests: (use?.requests ?? 0) + requests, tokens: (use?.tokens ?? 0) + tokens }, { onConflict: "owner_id,day" });
-    return { focus: focus ? { label: focus.label, name: focus.name } : null, answer, provider: out.provider, model: researched ? `${out.model} + Websuche` : out.model, own_key: out.own, sources, researched, learned, memory_used: mem.length, remembered,
+    return { focus: focus ? { label: focus.label, name: focus.name } : null, answer, provider: out.provider, auto: (b.model && b.model !== "auto") || (prefs.model && prefs.model !== "auto") ? null : auto.reason, legal: auto.legal, model: researched ? `${out.model} + Websuche` : out.model, own_key: out.own, sources, researched, learned, memory_used: mem.length, remembered,
       confidence: pj.confidence ?? null, actions, question_redacted: redacted,
       remaining: out.own || w.admin ? null : Math.max(0, lim - (use?.requests ?? 0) - requests) };
   },
@@ -813,7 +817,7 @@ const routes: Record<string, (w: any, b: any, db: SupabaseClient) => Promise<unk
       (TONE[prefs.tone] ?? "") + (facts.length ? "\n\nÜBER DEN NUTZER:\n" + facts.slice(0, 20).map((f) => `- ${f}`).join("\n") : "") + ctx + "\n\nAUFTRAG:\n" + instr;
     const mt = Math.min(6000, Math.max(500, Number(b.max_tokens) || 2000));
     const out = file ? await llmFile(system, input, file, own, b.json === true, mt)
-      : await llm(system, [{ role: "user", text: input }], own, b.json === true, String(b.model && b.model !== "auto" ? b.model : prefs.model ?? "auto"), mt, w.admin === true);
+      : await llm(system, [{ role: "user", text: input }], own, b.json === true, (() => { const c = String(b.model && b.model !== "auto" ? b.model : prefs.model ?? "auto"); return c === "auto" ? autoModel(`${task} ${instr} ${input}`.slice(0, 4000)).id : c; })(), mt, w.admin === true);
     if (!out.own) await db.from("nx_ai_usage").upsert({ owner_id: w.uid, day: today, requests: (use?.requests ?? 0) + 1, tokens: (use?.tokens ?? 0) + (out.tokens || 0) }, { onConflict: "owner_id,day" });
     return { text: out.text, json: b.json === true ? parseJsonLoose(out.text) : null, model: out.model, provider: out.provider, own_key: out.own,
       remaining: out.own || w.admin ? null : Math.max(0, lim - (use?.requests ?? 0) - 1) };
