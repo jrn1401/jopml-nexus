@@ -7,7 +7,7 @@ import { openShareDialog } from "../lib/share.js";
 import { aiCleanup } from "../lib/aidedupe.js";
 import { importDialog } from "../lib/eventfrog.js";
 import { eventCopilot } from "../lib/aiassist.js";
-import { calcCard, withLive, compute as calcCompute, detailsText, eventSheet, emptyCalc, overviewStrip, OV_HINT, deriveCalc } from "../lib/eventcalc.js";
+import { calcCard, withLive, compute as calcCompute, analyze as calcAnalyze, detailsText, eventSheet, emptyCalc, overviewStrip, OV_HINT, deriveCalc } from "../lib/eventcalc.js";
 import { projectSyncDialog } from "../lib/syncproject.js";
 import { docsCard } from "../lib/eventdocs.js";
 import { readinessCard } from "../lib/readiness.js";
@@ -177,33 +177,36 @@ export default async function eventView({ args: [id] }) {
   // Abrechnung: Plan gegen Ist, offene Rechnungen, Break-even und Verkaufsprognose
   function settleCard(costs, incomePlan) {
     const t = ev.metadata?.tickets || {};
-    const plan = costs.reduce((a, i) => a + (Number(i.amount) || 0), 0);
-    const ist = costs.reduce((a, i) => a + (Number(i.actual ?? i.amount) || 0), 0);
+    const CR = ev.metadata?.calc ? calcCompute(withLive(ev.metadata.calc, t)) : null;
+    // Ohne einzelne Kosten-Einträge gelten die Kosten aus der Kalkulation (sonst stünde hier „0 € → 0 € · im Plan“)
+    const fromCalc = !!CR && !costs.length;
+    const plan = fromCalc ? CR.costs : costs.reduce((a, i) => a + (Number(i.amount) || 0), 0);
+    const ist = fromCalc ? CR.costs : costs.reduce((a, i) => a + (Number(i.actual ?? i.amount) || 0), 0);
     const open = costs.filter((i) => !i.paid).reduce((a, i) => a + (Number(i.actual ?? i.amount) || 0), 0);
     const otherIncome = items.filter((i) => i.kind === "income").reduce((a, i) => a + (Number(i.actual ?? 0) || 0), 0);
     const ticketRev = Number(t.revenue) || 0, sold = Number(t.sold) || 0, cap = Number(t.capacity) || ev.expected_guests || null;
     const avg = sold ? ticketRev / sold : Number(ev.metadata?.ticket_price) || (t.tiers?.length ? t.tiers.reduce((a, x) => a + (Number(x.price) || 0) * (x.capacity || 1), 0) / t.tiers.reduce((a, x) => a + (x.capacity || 1), 0) : null);
-    const CR = ev.metadata?.calc ? calcCompute(withLive(ev.metadata.calc, t)) : null;
     const be = CR?.beAt ?? CR?.beAll ?? (avg ? Math.ceil(ist / avg) : null);
     const days = ev.event_date ? Math.ceil((new Date(ev.event_date) - Date.now()) / 864e5) : null;
-    // Prognose: Verkaufstempo der letzten 14 Tage bis zum Event fortschreiben (nur wenn schon verkauft wurde)
-    const daily = (t.daily || []).slice(-14), pace = daily.length ? daily.reduce((a, d) => a + d.n, 0) / 14 : 0;
-    const forecast = pace && days > 0 ? Math.min(cap || Infinity, Math.round(sold + pace * days)) : null;
+    // Prognose: dieselbe wie in „Kalkulation & Ticket-Analyse“ (Tempo der letzten 7 Kalendertage bis zum Event fortgeschrieben)
+    const A = calcAnalyze({ tickets: t, eventDate: ev.event_date, capacity: cap, breakEven: be, snaps });
+    const forecast = A.forecast !== null && sold ? Math.min(cap || Infinity, A.forecast) : null;
     const k = (label, value, sub, color) => h("div", h("div.k.faint", { style: { fontSize: "12px" } }, label), h("div", { style: { fontSize: "22px", fontWeight: 650, color: color || "" } }, value), sub ? h("div.faint", { style: { fontSize: "12px" } }, sub) : null);
-    const result = CR?.now ? CR.now.result : ticketRev + otherIncome - ist;
+    const result = CR?.now ? CR.now.cash : ticketRev + otherIncome - ist;
     if (!costs.length && !sold && !incomePlan) return null;
     return h("section.card", { style: { marginBottom: "16px" } }, h("div.card-head", h("h3.row", icon("wallet"), "Abrechnung"), h("span.sub", days !== null && days >= 0 ? `noch ${days} Tage` : days !== null ? "Event vorbei – Ist-Beträge eintragen" : "")),
       h("div.card-body", h("div.grid.g-4", { style: { gap: "14px" } },
-        k("Kosten: Plan → Ist", `${fmtEUR(plan)} → ${fmtEUR(ist)}`, ist > plan ? `${fmtEUR(ist - plan)} über Plan` : ist < plan ? `${fmtEUR(plan - ist)} unter Plan` : "im Plan", ist > plan ? "var(--bad)" : ""),
-        k("Noch zu bezahlen", fmtEUR(open), `${costs.filter((i) => !i.paid).length} offene Posten`),
-        k("Einnahmen bisher", fmtEUR(ticketRev + otherIncome), `${fmtEUR(ticketRev)} Tickets${otherIncome ? ` + ${fmtEUR(otherIncome)} sonstige` : ""} · geplant ${fmtEUR(incomePlan)}`),
-        k(CR?.now ? "Stand jetzt (Kalkulation)" : "Ergebnis bisher", fmtEUR(result), CR?.now ? `verkaufte Tickets + Bar & Garderobe dieser Gäste − Fixkosten ${fmtEUR(CR.totalFixed)}` : result < 0 ? "noch nicht gedeckt" : "Kosten gedeckt", result < 0 ? "var(--bad)" : "var(--ok)")),
+        fromCalc ? k("Kosten (Kalkulation)", fmtEUR(plan), `fix ${fmtEUR(CR.totalFixed)}${CR.barBuy ? ` + Bar-Einkauf ${fmtEUR(CR.barBuy)}` : ""} · Ist-Beträge als Kosten-Einträge erfassen`)
+          : k("Kosten: Plan → Ist", `${fmtEUR(plan)} → ${fmtEUR(ist)}`, ist > plan ? `${fmtEUR(ist - plan)} über Plan` : ist < plan ? `${fmtEUR(plan - ist)} unter Plan` : "im Plan", ist > plan ? "var(--bad)" : ""),
+        fromCalc ? k("Noch zu bezahlen", fmtEUR(CR.costs), "laut Kalkulation, noch nichts als bezahlt markiert") : k("Noch zu bezahlen", fmtEUR(open), `${costs.filter((i) => !i.paid).length} offene Posten`),
+        k("Einnahmen bisher", fmtEUR(ticketRev + otherIncome), `${fmtEUR(ticketRev)} Tickets${otherIncome ? ` + ${fmtEUR(otherIncome)} sonstige` : ""} · geplant ${fmtEUR(CR ? CR.income : incomePlan)}`),
+        k(CR?.now ? "Stand jetzt (nur Ticket-Geld)" : "Ergebnis bisher", fmtEUR(result), CR?.now ? `Tickets nach Gebühr − Fixkosten ${fmtEUR(CR.totalFixed)} · mit Bar & Garderobe dieser Gäste ${fmtEUR(CR.now.result)}` : result < 0 ? "noch nicht gedeckt" : "Kosten gedeckt", result < 0 ? "var(--bad)" : "var(--ok)")),
         be ? h("div", { style: { marginTop: "14px" } }, h("div.row.between", { style: { fontSize: "13px", marginBottom: "4px" } },
-          h("span", h("strong", `Break-even bei ${fmtNum(be)} ${CR ? "Gästen" : "Tickets"}`), CR ? " (aus der Kalkulation: Tickets + Bar + Garderobe)" : ` (Ø ${fmtEUR(avg)} pro Ticket, ohne Bar/Garderobe – genauer mit „Kalkulation bearbeiten“)`), h("span.faint", `${fmtNum(sold)} verkauft${sold >= be ? " – Kosten gedeckt" : ` · es fehlen ${fmtNum(be - sold)}`}`)),
+          h("span", h("strong", `Break-even bei ${fmtNum(be)} ${CR ? "Gästen" : "Tickets"}`), CR ? ` (aus der Kalkulation: Tickets + Bar + Garderobe${CR.beTixAt ? ` · nur mit Ticket-Geld bei ${fmtNum(CR.beTixAt)}` : ""})` : ` (Ø ${fmtEUR(avg)} pro Ticket, ohne Bar/Garderobe – genauer mit „Kalkulation bearbeiten“)`), h("span.faint", `${fmtNum(sold)} verkauft${sold >= be ? " – Kosten gedeckt" : ` · es fehlen ${fmtNum(be - sold)}`}`)),
           meter(Math.min(100, (sold / be) * 100), [101, 101]),
           cap && be > cap ? h("div.sync-err", `Achtung: Der Break-even (${be}) liegt über der Kapazität (${cap}). Kosten senken oder Preise erhöhen.`) : null,
           forecast !== null && be && forecast < be && sold < be ? h("div.sync-err", `Budget-Warnung: Bei gleichem Verkaufstempo kommen etwa ${fmtNum(forecast)} Tickets zusammen – für den Break-even fehlen dann rund ${fmtNum(be - forecast)}. Werbung verstärken oder Kosten senken.`) : null,
-          forecast !== null ? h("div.faint", { style: { fontSize: "12.5px", marginTop: "6px" } }, `Prognose: bei gleichem Tempo (${pace.toFixed(1).replace(".", ",")} Tickets/Tag) etwa ${fmtNum(forecast)} Tickets bis zum Event${cap ? ` von ${fmtNum(cap)}` : ""}.`) : null) : null));
+          forecast !== null ? h("div.faint", { style: { fontSize: "12.5px", marginTop: "6px" } }, `Prognose: bei gleichem Tempo (${(A.rate ?? 0).toFixed(1).replace(".", ",")} Tickets/Tag, letzte 7 Tage) etwa ${fmtNum(forecast)} Tickets bis zum Event${cap ? ` von ${fmtNum(cap)}` : ""}.`) : null) : null));
   }
   function commentsCard() {
     const box = h("div.card-body.stack", h("div.skel", { style: { height: "50px" } }));
