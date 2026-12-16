@@ -16,7 +16,7 @@ const ROUTES = [
   [/^\/events$/, "events"], [/^\/events\/([\w-]+)$/, "event"], [/^\/jopml$/, "jopml"],
   [/^\/files$/, "files"], [/^\/activity$/, "activity"], [/^\/settings$/, "settings"], [/^\/system$/, "system"], [/^\/shares$/, "shares"], [/^\/web(?:\/([0-9a-f-]{36}))?$/, "web"],
   [/^\/(impressum|datenschutz|nutzung|agb|inhalte|ki|cookies|barrierefreiheit|veranstalter|sicherheit|melden)$/, "legal"], [/^\/connections$/, "connections"], [/^\/betrieb$/, "betrieb"], [/^\/hosting$/, "hosting"],
-  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/netz$/, "netz"], [/^\/kinetz(?:\/(\w+))?$/, "creator"], [/^\/creator(?:\/(\w+))?$/, "creator"], [/^\/ki-link$/, "kilink"],
+  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/netz$/, "netz"], [/^\/kinetz(?:\/(\w+))?$/, "creator"], [/^\/creator(?:\/(\w+))?$/, "creator"], [/^\/ki-link$/, "kilink"], [/^\/tarife$/, "plans"],
 ];
 // Wenige Module statt vieler Menüpunkte (lib/hubs.js); Reiter nur für Seiten, die es gibt
 const routeExists = (href) => { const p = href.replace(/^#/, "").split("?")[0]; return ROUTES.some(([re]) => re.test(p)); };
