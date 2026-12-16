@@ -1,5 +1,5 @@
 // #/ideen – alle Ideen aus jrns Zeichnungen (Mindmap „Projektidee“ u. a.) mit Stand, Filter und Sprung zur Funktion.
-import { h, icon, stat, empty } from "../lib/ui.js";
+import { h, icon, stat, empty, meter } from "../lib/ui.js";
 import { IDEAS, STATUS, STAND } from "../lib/ideas.js";
 
 const ORDER = ["du", "entscheidung", "arbeit", "teilweise", "geplant", "fertig"];
@@ -18,7 +18,9 @@ export default async function ideenView({ query }) {
   };
   const item = (i) => {
     const [label, cls] = STATUS[i.status] || [i.status, "b-idle"];
+    const mark = icon(i.status === "fertig" ? "check" : ["teilweise", "arbeit"].includes(i.status) ? "zap" : "info");
     return h("div.list-item", { style: { alignItems: "flex-start" } },
+      h("div.li-icon", { "aria-hidden": "true", style: i.status === "fertig" ? { color: "var(--ok, #3fb950)" } : null }, mark),
       h("div.li-main",
         h("div.li-title", i.t, " ", h("span.badge", { class: cls }, label)),
         h("div.li-sub", { style: { whiteSpace: "normal", fontStyle: "italic" } }, `„${i.zitat}“${i.quelle ? ` · ${i.quelle}` : ""}`),
@@ -40,6 +42,7 @@ export default async function ideenView({ query }) {
     onclick: (e) => { filter = k; seg.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === e.currentTarget)); draw(); } }, t)));
   const search = h("input.input", { type: "search", placeholder: "Idee suchen …", "aria-label": "Idee suchen", oninput: (e) => { text = e.target.value; draw(); } });
   draw();
+  const done = Math.round(((count("fertig") + 0.5 * (count("teilweise") + count("arbeit"))) / Math.max(1, all.length)) * 100);
   return h("div",
     h("div.page-head", h("div", h("h1", "Ideen-Übersicht"), h("p", `Alle Ideen aus deinen Zeichnungen im Drawing Studio · Stand ${STAND.split("-").reverse().join(".")}`)),
       h("div.actions", h("a.btn", { href: "draw/" }, icon("draw"), "Mindmap öffnen"))),
@@ -48,6 +51,9 @@ export default async function ideenView({ query }) {
       stat("Fertig", String(count("fertig")), { ic: "check", sub: `${count("teilweise")} teilweise` }),
       stat("In Arbeit", String(count("arbeit")), { ic: "zap", sub: `${count("geplant")} geplant` }),
       stat("Du bist dran", String(count("du") + count("entscheidung")), { ic: "info", sub: "Aufgaben und Entscheidungen" })),
+    h("div.card.card-pad", { style: { marginBottom: "16px" } },
+      h("div.row", { style: { justifyContent: "space-between", fontSize: "13px", marginBottom: "6px" } }, h("span", "Checkliste: Haken = fertig, Blitz = teilweise oder in Arbeit, i = offen oder deine Entscheidung"), h("strong", `${done} % erledigt`)),
+      meter(done, [101, 101])),
     h("div.row", { style: { gap: "10px", flexWrap: "wrap", marginBottom: "16px" } }, seg, search),
     list);
 }
