@@ -1,4 +1,5 @@
 // #/security – Sicherheit & Benachrichtigungen: Push aufs Handy, Sicherungen, Login-Protokoll, Alter der Schlüssel
+import { securityCard } from "../lib/kontosec.js";
 import { sb, q, rpc } from "../lib/api.js";
 import { h, icon, clear, fmtAgo, fmtDateTime, fmtBytes, toast, toastErr, copyText, confirmDialog, naNote } from "../lib/ui.js";
 import { download } from "../lib/actions.js";
@@ -31,6 +32,7 @@ export default async function securityView() {
     clear(root, 
       h("div.page-head", h("div", h("h1", "Sicherheit & Push"), h("p", "Benachrichtigungen aufs Handy, Datensicherung, Anmeldungen und Schlüssel im Blick."))),
       h("div.grid.g-2", { style: { alignItems: "start" } },
+        securityCard(),
         h("section.card", h("div.card-head", h("h3.row", icon("bell"), "Push aufs Handy"), h("span.badge", { class: mySub || devices.length ? "b-ok" : "b-idle" }, mySub ? "Dieses Gerät aktiv" : devices.length ? `${devices.length} Gerät(e)` : "Aus")),
           h("div.card-body.stack",
             h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Ticketverkäufe, Website-Ausfälle, Hosting-Fehler, fällige Aufgaben und die Tagesübersicht kommen als Benachrichtigung direkt vom Nexus – ohne Zusatz-App, auch wenn das Nexus geschlossen ist."),
