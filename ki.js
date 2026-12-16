@@ -63,9 +63,16 @@ function renderRedeem() {
       start();
     } catch (e) { toastErr(e); btn.disabled = false; }
   } }, "Freischalten");
+  const join = h("button.btn", { onclick: async () => {
+    join.disabled = true;
+    try { await rpc("nx_ai_join"); toast("Willkommen im KI-Netz"); start(); } catch (e) { toastErr(e); join.disabled = false; }
+  } }, "Kostenlos beitreten");
   shell(h("div.card.stack", { style: { gap: "10px" } }, h("h3", { style: { margin: 0 } }, "Zugangsschlüssel einlösen"),
-    h("p.muted", { style: { margin: 0 } }, "Den Schlüssel bekommst du vom Admin. Er gilt genau einmal und ist danach fest mit diesem Google-Konto verbunden."),
-    inp, h("div.row", btn)));
+    h("p.muted", { style: { margin: 0 } }, "Den Schlüssel bekommst du von jrn. Er gilt genau einmal und ist danach fest mit diesem Google-Konto verbunden. Mit Schlüssel ist die Rechenleistung kostenlos (200 Anfragen am Tag)."),
+    inp, h("div.row", btn)),
+    h("div.card.stack", { style: { gap: "10px" } }, h("h3", { style: { margin: 0 } }, "Ohne Schlüssel beitreten"),
+      h("p.muted", { style: { margin: 0 } }, "Jeder mit Google-Konto kann mitmachen: 20 Anfragen am Tag, Creator Suite inklusive. Wer einen eigenen PC ins KI-Netz bringt, bekommt +100 Anfragen pro PC."),
+      h("div.row", join)));
 }
 
 async function renderApp(me) {

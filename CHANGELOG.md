@@ -4,6 +4,15 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## KI-Netz für alle (16.12.2026)
+
+- **Zugang nur mit Mitgliedschaft** – für KI-Netz und Creator Suite. Mitglied wird man per Zugangsschlüssel von jrn (Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen/Tag) oder mit „Kostenlos beitreten“ (Stufe „Basis“, 20/Tag). Stufe „Abo“ ist vorgesehen, Bezahlung kommt später. Einlösen stuft von Basis auf Freund hoch.
+- **Eigene PCs für alle:** „PC hinzufügen“ erzeugt ein eigenes Token und zeigt das Setup für Windows und Linux (lädt den Worker von der Nexus-Seite, kein Repo nötig). Jeder aktive eigene PC gibt +100 Anfragen am Tag (höchstens 3).
+- **Datenschutz:** PCs anderer Mitglieder („Community“) bekommen nur Aufgaben ihres Besitzers oder von Personen, die „Teilen“ einschalten. Vertrauenswürdig sind nur Admin-PCs (auch für den Tresor).
+- **Live-Tracker** des Creator-Suite-PCs (CPU, RAM, GPU-Last, Watt, Temperatur, Grafikspeicher) mit Verlauf (2 h), aktualisiert alle 20 s.
+- Admin: Mitglieder zeigen Stufe und PCs, Knopf „Zu Freund/Zu Basis“; Rechenknoten zeigen Community-PCs mit Besitzer.
+- Migration `supabase/migrations/nx_ai_public.sql` (+ Tests `supabase/tests/nx_ai_public.test.sql`).
+
 ## KI-Netz · Creator Suite zusammengeführt (15.12.2026)
 
 - Ein Menüpunkt „KI-Netz · Creator Suite“ (`#/kinetz`, alt auch `#/creator`) statt getrennt „Creator Suite“ und „KI-Netz“. Die Creator Suite selbst bleibt, wie sie programmiert ist.

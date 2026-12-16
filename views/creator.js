@@ -6,6 +6,7 @@ import { sb, q } from "../lib/api.js";
 import { h, icon, fmtAgo } from "../lib/ui.js";
 import { liveStatus } from "./apps.js";
 import { loadOverview, kinetzStats, missingNote, myApps, invites, members, workers, recent, agentKeys } from "./kinetz.js";
+import { loadMine, mineCard, joinCard, trackerCard } from "./kinetz-mine.js";
 
 const TABS = [["uebersicht", "Übersicht"], ["studio", "Creator Suite"], ["login", "Anmeldung"]];
 const STUDIO = "studio/";
@@ -34,14 +35,14 @@ async function creatorApp() {
   } catch { return null; }
 }
 
-// ---------------- Übersicht (KI-Netz wie bisher + Engine) ----------------
+// ---------------- Übersicht: mein Zugang + (Admin) das ganze Netz ----------------
 async function uebersicht() {
-  const [app, o, apps] = await Promise.all([creatorApp(), loadOverview(), myApps()]);
+  const [app, o, mine, apps] = await Promise.all([creatorApp(), loadOverview(), loadMine().catch(() => null), myApps()]);
   if (o === "missing") return missingNote();
-  const engine = engineCard(app);
-  if (!o) return h("div.stack", { style: { gap: "16px" } }, engine, agentKeys(apps), app ? await notes(app) : null);
-  return h("div.stack", { style: { gap: "16px" } }, engine, kinetzStats(o),
-    invites(o.invites), members(o.members), workers(o.workers), recent(o.recent), agentKeys(apps), app ? await notes(app) : null);
+  const parts = [engineCard(app), app ? trackerCard(app) : null, mine ? mineCard(mine) : null];
+  if (o) parts.push(kinetzStats(o), invites(o.invites), members(o.members), workers(o.workers), recent(o.recent));
+  parts.push(agentKeys(apps), app ? await notes(app) : null);
+  return h("div.stack", { style: { gap: "16px" } }, ...parts);
 }
 
 // Creator Engine auf dem PC (App-Zentrale): Status und Weg ins Studio.
@@ -68,6 +69,9 @@ async function notes(app) {
 
 // ---------------- Studio ----------------
 async function studio() {
+  // Ohne Zugang (kein Schlüssel eingelöst, nicht beigetreten) gibt es die Creator Suite nicht
+  const mine = await loadMine().catch(() => null);
+  if (mine && !mine.me.creator) return joinCard({ compact: true });
   const frame = h("iframe", { src: STUDIO, title: "Creator Suite Studio", allow: "microphone; clipboard-read; clipboard-write; fullscreen",
     style: { width: "100%", height: "calc(100vh - 230px)", minHeight: "520px", border: "1px solid var(--line)", borderRadius: "12px", background: "#0b0b0f" } });
   return h("div.stack", { style: { gap: "10px" } },
@@ -81,10 +85,11 @@ async function studio() {
 async function login() {
   return card([h("h3", icon("key"), "So kommen Leute in die Creator Suite")],
     h("ol", { style: { margin: 0, paddingLeft: "18px", lineHeight: 1.7 } },
-      h("li", "Unter Übersicht › Zugangsschlüssel einen Schlüssel erzeugen und den Link verschicken (WhatsApp, Mail, Teilen)."),
-      h("li", "Die Person öffnet den Link und meldet sich mit Google an. Der Schlüssel gilt genau einmal und gehört danach zu ihrem Konto."),
-      h("li", "Mit demselben Google-Konto ist sie in Nexus, im KI-Chat und in der Creator Suite angemeldet (Creator Suite übernimmt die Nexus-Anmeldung automatisch)."),
-      h("li", "Fürs Studio braucht sie zusätzlich eine Einladung in der Creator Suite (Studio › Einstellungen › Benutzer) – das Studio bleibt, wie es programmiert ist."),
+      h("li", "Ohne Zugang kommt niemand in die Creator Suite oder ins KI-Netz – auch nicht mit Google-Konto."),
+      h("li", "Freunde: Unter Übersicht › Zugangsschlüssel einen Schlüssel erzeugen und den Link verschicken (WhatsApp, Mail, Teilen). Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen am Tag."),
+      h("li", "Alle anderen: in Nexus anmelden und „Kostenlos beitreten“ (Stufe „Basis“, 20 Anfragen am Tag). Jeder eigene PC im Netz gibt +100. Abo-Stufen kommen später."),
+      h("li", "Mit demselben Google-Konto ist man in Nexus, im KI-Chat und in der Creator Suite angemeldet (die Creator Suite übernimmt die Nexus-Anmeldung und prüft den Zugang)."),
+      h("li", "Sperren oder Entfernen unter Übersicht › Mitglieder wirkt sofort, auch für die Creator Suite."),
       h("li", "In der Creator Suite führt „Zurück zu Nexus · KI-Netz“ (Seitenleiste) wieder hierher.")),
     h("p.faint", { style: { margin: "10px 0 0", fontSize: "13px" } }, "Claude und Claude Code arbeiten mit einem Agenten-Schlüssel (Übersicht › Agenten-Schlüssel): nur lesen und Befehle aus dem Manifest, läuft ab, sofort widerrufbar."));
 }

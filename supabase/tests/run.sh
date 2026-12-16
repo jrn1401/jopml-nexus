@@ -10,4 +10,7 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null   # mehrfach ausführbar
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_agent_notes.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_agent_notes.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_public.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_public.sql >/dev/null   # mehrfach ausführbar
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_net.test.sql
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_public.test.sql
