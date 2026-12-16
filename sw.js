@@ -1,8 +1,8 @@
 // Service Worker: cached nur die App-Hülle (statische Dateien). Daten (Supabase) werden nie gecacht.
-const VERSION = "cc-v109";
+const VERSION = "cc-v115";
 const SHELL = [
   "./", "index.html", "styles.css", "theme.js", "app.js", "config.js", "manifest.webmanifest",
-  "lib/api.js", "lib/health.js", "lib/ui.js", "lib/charts.js", "lib/modules.js", "lib/actions.js",
+  "lib/api.js", "lib/health.js", "lib/ui.js", "lib/hubs.js", "lib/charts.js", "lib/modules.js", "lib/actions.js",
   "views/dashboard.js", "views/projects.js", "views/project.js", "views/servers.js", "views/server.js", "views/ai.js",
   "views/events.js", "views/event.js", "views/jopml.js", "views/jopml-admin.js", "views/files.js", "views/activity.js", "views/settings.js", "views/system.js", "views/guest.js", "views/shares.js", "lib/share.js", "lib/eventfrog.js",
   "lib/connect.js", "lib/gsi.js", "lib/printables.js", "lib/broadcast.js", "lib/voice.js", "views/studio.js", "lib/aigen.js", "lib/rules.js", "lib/sitegen.js", "lib/qr.js", "w.html", "site.js", "lib/topextras.js", "m.html", "i.html", "invite.js", "invite-head.js", "mobile.js", "mobile.css", "manifest-m.webmanifest", "lib/webpush.js", "lib/evpanel.js", "lib/notetask.js", "lib/lernatlas.js", "lib/grades.js", "lib/aidedupe.js", "lib/design.js", "views/workspace.js", "views/wsextra.js", "views/wsevents.js", "views/wsproject.js", "views/public.js", "views/users.js", "icons/cube.svg", "views/legal.js", "views/connections.js", "views/betrieb.js", "views/apps.js", "views/kinetz.js", "views/creator.js", "ki.html", "ki.js",
