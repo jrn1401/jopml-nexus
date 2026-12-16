@@ -17,7 +17,15 @@ psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_handoff.sql >/dev/null  
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_net.test.sql
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_public.test.sql
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_ai_handoff.test.sql
-# Persönlicher KI-Link (nx_mcp_links.sql)
+# Tarife & Limits (nx_plans.sql)
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/plans_stub.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_plans.sql >/dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_plans.sql >/dev/null   # mehrfach ausführbar
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/nx_plans.test.sql
+# Persönlicher KI-Link (nx_mcp_links.sql) – eigene, frische Datenbank (Stubs überschneiden sich mit den Tarif-Stubs)
+dropdb --if-exists "$DB" && createdb "$DB"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/supabase_stub.sql >/dev/null 2>&1
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_ai_net.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f tests/mcp_stub.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_mcp_links.sql >/dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f migrations/nx_mcp_links.sql >/dev/null   # mehrfach ausführbar
