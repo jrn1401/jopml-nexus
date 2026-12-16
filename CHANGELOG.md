@@ -28,6 +28,12 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 
 - Neue Seite „Schreibprobe“ (aus dem Artefakt „Schreibprobe – Aufgaben auf dem iPad“): zufällige Schreibaufgaben, Pencil mit Druck und Handballen-Schutz, Speichern als Zeichnung (Nexus-Abgleich), Export PDF, HTML, PNG und „Für Claude“ (JSON). PDF ohne CDN-Bibliothek.
 
+## Claude-Status-Display (13.12.2026)
+
+- **`claude-display/`**: kleines Status-Display für Claude Code nach Skizze (Status, Kontingent 5 h/7 Tage, Hinweise, laufende Sitzungen, Fortschritt in Prozent). Web-Anzeige unter `claude-display/` (auch für altes Handy/Tablet), Firmware für das ESP32 „Cheap Yellow Display“ unter `claude-display/firmware/cyd`.
+- **`nexus-claude-status.mjs`**: Statuszeile + Hooks für Claude Code, schickt den Gesamtstatus als Heartbeat an die App-Zentrale.
+- **App-Zentrale:** neuer **Display-Schlüssel** (Recht `display`, nur lesen) und Endpunkt `GET nx-apps/status`. Migration `supabase/migrations/nx_claude_display.sql`; die Rotation des Verbindungsschlüssels lässt Display-Schlüssel unberührt.
+
 ## Drawing Studio: Overlays, Mindmap-Eingabe, mehr Farben (13.12.2026)
 
 - Overlays: drei Vorlagen (Status-Display, Projekt-Overlay, App-Overlay) und 14 dunkle Overlay-Bausteine.

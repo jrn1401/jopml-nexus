@@ -1,6 +1,7 @@
 // Eigener Bereich für jeden angemeldeten Nutzer: verknüpfte Projekte (Websites, Repos, Events, KI …),
 // Verbinden-Assistent, KI-Assistent über die eigenen Daten, Geteiltes, Design und Datenschutz.
 // Alles läuft über RLS (owner_id = auth.uid()) bzw. die Edge Function nx-api – keine fremden Daten sichtbar.
+import { securityCard } from "../lib/kontosec.js";
 import { dailyBriefing } from "../lib/aiassist.js";
 import { launcherButton, appButton } from "../lib/topextras.js";
 import { sb, q, rpc, nx, local } from "../lib/api.js";
@@ -11,6 +12,7 @@ import { designPanel } from "../lib/design.js";
 import { legalLinks, legalPage, LEGAL_PAGES } from "./legal.js";
 import { renderShared } from "./guest.js";
 import { CONFIG } from "../config.js";
+import { donateListItem } from "../lib/donate.js";
 import { webCockpit, webList, siteFor } from "../lib/web.js";
 import { openShareDialog } from "../lib/share.js";
 import { openAiDrawer, memoryDialog } from "../lib/assistant.js";
@@ -103,6 +105,7 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (hash === "#/netz") { const m = await import("./netz.js"); node = await m.default({ admin: false }); }
       else if (/^#\/apps(\/[0-9a-f-]{36})?$/.test(hash) && allowed("#/apps")) { const m = await import("./apps.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
       else if (/^#\/(kinetz|creator)(\/\w+)?$/.test(hash) && allowed("#/kinetz")) { const m = await import("./creator.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
       else if (/^#\/ki-link(\/\w+)?$/.test(hash) && allowed("#/ki-link")) { const m = await import("./kilink.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
@@ -219,7 +222,8 @@ export async function renderWorkspace(root, who) {
         h("a.list-item", { href: "#/skills", onclick: (e) => { e.preventDefault(); location.hash = "#/skills"; location.reload(); } }, icon("bot"), h("div.li-main", h("div.li-title", "Claude-Skills für Nexus"), h("div.li-sub", "Anleitung, Download und Prompt"))),
         h("a.list-item", { href: "#/download", onclick: (e) => { e.preventDefault(); location.hash = "#/download"; location.reload(); } }, icon("download"), h("div.li-main", h("div.li-title", "JOPML Launcher herunterladen"))),
         h("button.list-item", { onclick: () => aiDrawer() }, icon("bot"), h("div.li-main", h("div.li-title", "KI fragen"))),
-        h("a.list-item", { href: "#/hilfe" }, icon("info"), h("div.li-main", h("div.li-title", "Hilfe & Anleitungen"))))))),
+        h("a.list-item", { href: "#/hilfe" }, icon("info"), h("div.li-main", h("div.li-title", "Hilfe & Anleitungen"))),
+        donateListItem())))),
       err ? h("div.banner.bad", { style: { marginBottom: "14px" } }, icon("alert"), h("div", `${err} Verbindung${err === 1 ? "" : "en"} mit Fehler – `, h("a", { href: "#/verbindungen" }, "ansehen"))) : null,
       charts() && projects.length ? h("div.grid.g-2", { style: { marginBottom: "16px" } },
         h("section.card", h("div.card-head", h("h3", "Projekte nach Art")), h("div.card-body", donut(Object.entries(counts).map(([k, n], i) => ({ name: KINDS[k]?.[0] || k, value: n, color: PALETTE[i % 6] })), { size: 110 }))),
@@ -298,6 +302,8 @@ export async function renderWorkspace(root, who) {
         h("section.card", h("div.card-head", h("h3", "Handy & Benachrichtigungen")), h("div.card-body.stack",
           h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Mit der Handy-App bekommst du Benachrichtigungen (fällige Aufgaben, Website-Ausfälle) und siehst das Wichtigste auf einen Blick. Dort kannst du auch Leute ohne Konto einladen."),
           h("div.row.wrap", appButton(), h("a.btn", { href: "m.html" }, "Handy-App öffnen")))),
+        guest ? null : securityCard(),
+        guest ? null : (() => { const box = h("div"); import("./plans.js").then((m) => m.myPlanCard()).then((c) => c && box.replaceWith(c)).catch(() => {}); return box; })(),
         h("section.card", h("div.card-head", h("h3", "Konto & Daten")), h("div.card-body", h("div.list",
           h("div.list-item", h("div.li-main", h("div.li-title", "KI-Wissen"), h("div.li-sub", "Was die KI gelernt hat – ansehen, ergänzen, vergessen")), h("button.btn.sm", { onclick: () => memoryDialog() }, icon("sparkles"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Meine Daten exportieren"), h("div.li-sub", "Projekte und Verbindungen als JSON (ohne Schlüssel)")), h("button.btn.sm", { onclick: exportData }, icon("download"), "Export")),
