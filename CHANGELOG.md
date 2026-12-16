@@ -4,6 +4,14 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Wenige Module statt langer Menüs (15.12.2026)
+
+- Seitenleiste (Admin) nur noch 7 Module: Start, Planen, KI, Online & Teilen, Geräte & Server, Schlüssel & Apps, Verwaltung. Unterseiten als Reiter oben (lib/hubs.js); alte Adressen bleiben gültig, Nexus merkt sich den zuletzt offenen Reiter.
+- Nutzerbereich ebenso gebündelt (Start, Planen, KI, Online & Teilen, Schlüssel & Apps, Hilfe) – neu für alle: Apps (App-Zentrale) und KI-Netz · Creator Suite.
+- API-Schlüssel: beliebig viele, auch mehrere pro Anbieter; Knopf „Einfügen“ fürs iPad. nx-api nutzt alle eigenen KI-Schlüssel und wechselt automatisch, wenn einer am Limit ist (Server-Code im Repo, Deploy separat).
+- Fehlermeldungen in verständlichem Deutsch, mit Knopf „Mit KI beheben“ (Hinweis unten und auf Fehlerseiten).
+- Smoke-Test prüft Admin- und Nutzer-Module mit gespieltem Server.
+
 ## KI-Netz · Creator Suite zusammengeführt (15.12.2026)
 
 - Ein Menüpunkt „KI-Netz · Creator Suite“ (`#/kinetz`, alt auch `#/creator`) statt getrennt „Creator Suite“ und „KI-Netz“. Die Creator Suite selbst bleibt, wie sie programmiert ist.
