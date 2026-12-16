@@ -3,7 +3,7 @@
 import { convertToExcalidrawElements, newElementWith } from "@excalidraw/excalidraw";
 import type { ExcalidrawElement, ExcalidrawTextElement } from "@excalidraw/excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
-import { MINDMAP_META, mindMapToDiagram, nodeSize, rootOf, type MindMap, type MindNode } from "../core/mindmap.ts";
+import { MINDMAP_META, mindMapToDiagram, noteFromMeta, nodeSize, rootOf, type MindMap, type MindNode } from "../core/mindmap.ts";
 import { toSkeleton } from "../core/structured.ts";
 import { commit, viewCenter } from "./scene.ts";
 
@@ -58,7 +58,7 @@ export function readMindMap(api: Api, mapId: string): (MindMap & { origin: { x: 
     // unveränderter (nur umbrochener) Text → gespeicherte Beschriftung; sonst die von Hand geänderte
     const label = !raw || raw === nodeSize(stored, cd.mindParent === null).text ? stored : raw.replace(/\s*\n\s*/g, " ");
     const parent = cd.mindParent === null ? null : nodeIds.has(cd.mindParent as string) ? (cd.mindParent as string) : rootNode;
-    return { id: cd.mindNode as string, label: label || "…", parent, stroke: e.strokeColor, fill: e.backgroundColor };
+    return { id: cd.mindNode as string, label: label || "…", parent, stroke: e.strokeColor, fill: e.backgroundColor, ...noteFromMeta(cd) };
   });
   nodes.sort((a, b) => (a.parent === null ? -1 : b.parent === null ? 1 : 0));
   const layer = typeof root.customData?.layer === "string" ? (root.customData.layer as string) : undefined;

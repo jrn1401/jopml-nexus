@@ -137,3 +137,11 @@ Vorher einmal `npm ci` in `drawing-studio/mcp` ausführen. Claude Code: `claude 
 
 `npm test` in `mcp/` (Ordner-Quelle, Pfadschutz, Schreibsperre, Schlüssel-Quelle ohne Netz) und ein Probelauf über stdio
 (`initialize`, `tools/list`). Die Nexus-Quelle ist noch nicht mit einem echten Schlüssel gegen die Live-Datenbank getestet (Schlüssel erzeugt man angemeldet in der Web-App).
+
+
+## Ideen-Vault für KIs
+
+- `read_vault` (immer verfügbar): Gliederung des Ideen-Vaults oder JSON (`format: "json"`) mit Knoten, Notizen, Status, Schlagwörtern und Verknüpfungen.
+- `add_ideas` (mit `NEXUS_DRAW_ALLOW_WRITE=1` und Schreibrecht): legt eine neue Zeichnung „Ideen-Eingang JJJJ-MM-TT hh:mm“ an. Jede Idee ist ein Textelement (eine Idee pro Zeile, `Ast > Idee` ordnet gezielt ein), optional `customData.ideaNote`, `ideaTags`, `ideaSource`. Drawing Studio übernimmt den Eingang beim nächsten Öffnen des Vaults, ordnet ein und legt die Eingangs-Zeichnung in den Papierkorb. Der Vault selbst wird von außen nie überschrieben.
+- Vault-Format: Zeichnung mit Titel „Ideen-Vault“; Knoten = Elemente mit `customData.mindmap = "vault"`, `mindNode`, `mindParent` (null = Mitte), `mindLabel`, `mindNote`, `mindTags`, `mindStatus` (neu | geprüft | in Arbeit | erledigt), `mindCreated`, `mindSource`.
+- Derselbe Eingangs-Weg gilt für den Remote-MCP (persönlicher KI-Link) für ChatGPT, Claude und Gemini.
