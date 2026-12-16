@@ -22,7 +22,8 @@ export default async function usersView() {
     rpc("cc_usage_limits").catch(() => null), rpc("cc_public_config").catch(() => null)]);
   const owner = !!who?.owner;
   const root = h("div",
-    h("div.page-head", h("div", h("h1", "Benutzer & Rollen"), h("p", "Wer die Website nutzt, wer Admin ist und was normale Konten dürfen."))));
+    h("div.page-head", h("div", h("h1", "Benutzer & Rollen"), h("p", "Wer die Website nutzt, wer Admin ist und was normale Konten dürfen.")),
+      h("div.actions", h("a.btn", { href: "#/tarife" }, icon("layers"), "Tarife & Limits"))));
   if (!users) root.append(PENDING());
 
   // ---- Kennzahlen + Limits ----

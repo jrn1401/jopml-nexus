@@ -16,7 +16,7 @@ const ROUTES = [
   [/^\/events$/, "events"], [/^\/events\/([\w-]+)$/, "event"], [/^\/jopml$/, "jopml"],
   [/^\/files$/, "files"], [/^\/activity$/, "activity"], [/^\/settings$/, "settings"], [/^\/system$/, "system"], [/^\/shares$/, "shares"], [/^\/web(?:\/([0-9a-f-]{36}))?$/, "web"],
   [/^\/(impressum|datenschutz|nutzung|agb|inhalte|ki|cookies|barrierefreiheit|veranstalter|sicherheit|melden)$/, "legal"], [/^\/connections$/, "connections"], [/^\/betrieb$/, "betrieb"], [/^\/hosting$/, "hosting"],
-  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/kinetz(?:\/(\w+))?$/, "creator"], [/^\/creator(?:\/(\w+))?$/, "creator"],
+  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/netz$/, "netz"], [/^\/kinetz(?:\/(\w+))?$/, "creator"], [/^\/creator(?:\/(\w+))?$/, "creator"], [/^\/ki-link$/, "kilink"], [/^\/tarife$/, "plans"],
 ];
 // Wenige Module statt vieler Menüpunkte (lib/hubs.js); Reiter nur für Seiten, die es gibt
 const routeExists = (href) => { const p = href.replace(/^#/, "").split("?")[0]; return ROUTES.some(([re]) => re.test(p)); };
@@ -71,6 +71,8 @@ async function boot() {
     window.addEventListener("hashchange", showPublic);
     return showPublic();
   }
+  // Zwei-Faktor: hat das Konto eine Authenticator-App, erst den Code abfragen
+  { const ks = await import("./lib/kontosec.js"); if (await ks.needsSecondFactor()) return ks.secondFactorGate(root, { appName: CONFIG.appName, onDone: () => location.reload() }); }
   let who;
   // Server weg (z. B. Datenbank-Neustart)? Dann NICHT die Anmeldeseite zeigen, sondern klar sagen, was los ist.
   try { who = await rpc("cc_whoami"); } catch (e) { return (await serverUp()) ? renderLogin(errMsg(e)) : renderOffline(); }
@@ -82,6 +84,7 @@ async function boot() {
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     if (!who?.email && !who?.anonymous) { await sb.auth.signOut({ scope: "local" }); return renderLogin("Dieses Konto hat keine bestätigte E-Mail-Adresse."); }
     sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+    if (!who?.anonymous) logLogin();
     const { renderWorkspace } = await import("./views/workspace.js");
     await renderWorkspace(root, who);
     const { finishUpgrade } = await import("./lib/upgrade.js");
@@ -132,7 +135,7 @@ function renderLogin(error) {
   clear(root, h("main.login", h("div.card.login-card",
     h("img.login-cube", { src: "icons/cube.svg", alt: "", width: 180, height: 165, decoding: "async" }),
     h("h1", CONFIG.appName), h("p", "Dein KI-Kontrollzentrum: Server, Websites, Events und API-Schlüssel an einem Ort – übersichtlich ansehen und mit anderen teilen."),
-    gbox, btn, guestBtn,
+    gbox, btn, guestBtn, (() => { const box = h("div"); import("./lib/loginmore.js").then(({ moreLogin }) => box.replaceWith(moreLogin())).catch(() => {}); return box; })(),
     h("div.login-sub", "Jeder kann sich mit Google anmelden und bekommt einen eigenen, privaten Bereich: API-Schlüssel einfügen – Websites, Repos, Events und KI werden automatisch verknüpft. Als Gast kannst du alles 7 Tage lang ohne Konto ausprobieren."),
     h("form.login-link", { onsubmit: (e) => { e.preventDefault(); const m = linkIn.value.match(/([0-9a-f]{32})/); if (!m) return toast("Kein gültiger Gäste-Link", "err"); location.hash = `#/s/${m[1]}`; location.reload(); } },
       linkIn, h("button.btn", { type: "submit" }, "Öffnen")),
