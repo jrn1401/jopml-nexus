@@ -11,10 +11,13 @@
 //   6. POST /disconnect → App meldet sich ab
 //   7. GET  /status    Bearer nxk_… mit NUR dem Recht „display“ (Display-Schlüssel) → Status, Kennzahlen,
 //                      Prozesse und die letzten Hinweise der App, nur lesen (z. B. Claude-Status-Display)
+//                      ?homelab=1 → zusätzlich „homelab“: alle Homelab-Knoten desselben Besitzers (Plattform endet
+//                      auf -server/-ai-node/-pc/-pi) mit Rolle, Status, RAM/Platte, Containern – ohne Hostnamen
 //
 // Sicherheit: Schlüssel nur als SHA-256-Hash in der Datenbank, Rechte (Scopes) pro Schlüssel, Größenlimits,
 // einfache Ratenbegrenzung, keine Schlüssel in Antworten oder Protokollen (außer dem neu ausgestellten).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { HOMELAB_PLATFORM_FILTER, homelabList } from "./homelab.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -268,9 +271,17 @@ async function handleStatus(req: Request) {
   const stale = !app.last_seen || Date.now() - new Date(app.last_seen).getTime() > Math.max((app.poll_seconds || 30) * 3, 90) * 1000;
   const logs = nLogs ? (await db.from("nx_app_logs").select("at,level,source,message").eq("app_id", k.app_id).neq("source", "nexus")
     .order("at", { ascending: false }).limit(nLogs)).data ?? [] : [];
+  let homelab: ReturnType<typeof homelabList> | undefined;
+  if (u.searchParams.get("homelab") === "1") {
+    // Nur Apps desselben Besitzers; Hostnamen und sonstige Kennzahlen verlassen die Funktion nicht.
+    const { data: rows } = await db.from("nx_apps").select("name,platform,status,metrics,poll_seconds,last_seen")
+      .eq("owner_id", k.owner_id).or(HOMELAB_PLATFORM_FILTER).limit(50);
+    homelab = homelabList(rows ?? [], Date.now());
+  }
   return out({
     name: app.name, status: stale ? "offline" : app.status, status_text: app.status_text, last_seen: app.last_seen,
     metrics: app.metrics ?? {}, processes: app.processes ?? [], logs: logs.map((l) => ({ ...l, message: String(l.message).slice(0, 300) })),
+    ...(homelab ? { homelab } : {}),
     server_time: new Date().toISOString(),
   });
 }

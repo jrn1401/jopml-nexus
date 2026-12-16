@@ -82,6 +82,7 @@
   .badge.arbeitet { background: #1e2a44; color: var(--work); }
   .badge.wartet { background: #3a2c17; color: var(--warn); }
   .badge.fertig { background: #1c3326; color: var(--ok); }
+  .badge.offline { background: #3a1c1f; color: var(--bad); }
   .proc .line { color: var(--muted); font-size: 1.8vmin; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .proc .mini { height: .6vmin; background: #2a2c34; border-radius: .3vmin; overflow: hidden; }
   .proc .mini i { display: block; height: 100%; background: var(--acc); }
@@ -145,7 +146,7 @@
     <div class="list" id="notes"></div>
   </section>
   <section class="card procs">
-    <h2>Laufende Prozesse <small id="procCount"></small></h2>
+    <h2><span id="procTitle">Laufende Prozesse</span> <small id="procCount"></small></h2>
     <div class="list" id="procs"></div>
   </section>
   <nav class="card btns" aria-label="Steuerung">
@@ -171,7 +172,7 @@
 </div>
 <script>
 "use strict";
-const API = "https://qeomooxbfpwvcprvmows.supabase.co/functions/v1/nx-apps/status?logs=8";
+const API = "https://qeomooxbfpwvcprvmows.supabase.co/functions/v1/nx-apps/status?logs=8&homelab=1";
 const POLL_MS = 10000;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -212,10 +213,19 @@ function demoData() {
       { at: iso(-2), level: "warn", message: "jopml-nexus: Claude needs your permission to use Bash" },
       { at: iso(-25), level: "info", message: "homelab-kit fertig nach 18 min: Bootstrap für Pi" },
       { at: iso(-61), level: "info", message: "creator-suite fertig nach 7 min: Tests reparieren" },
-    ] };
+    ],
+    homelab: { online: 3, total: 4, nodes: [
+      { name: "homeserver", role: "server", status: "online", last_seen: iso(-0.5), ram_used_pct: 46, disk_free_pct: 71, load_1m: 0.8, containers: 14, warn: null },
+      { name: "JARON-DESKTOP2", role: "ai-node", status: "warnung", last_seen: iso(-1), ram_used_pct: 94, disk_free_pct: 38, load_1m: 3.1, containers: 2, warn: "RAM 94 %" },
+      { name: "pi-flur", role: "pi", status: "online", last_seen: iso(-0.3), ram_used_pct: 31, disk_free_pct: 55, load_1m: 0.2, containers: 1, warn: null },
+      { name: "laptop", role: "pc", status: "offline", last_seen: iso(-300), ram_used_pct: null, disk_free_pct: null, load_1m: null, containers: null, warn: "offline" },
+    ] } };
 }
 
-// ---------- Projektwahl: null = alle Projekte ----------
+// ---------- Projektwahl: null = alle Projekte, HL = Homelab-Seite (nur wenn die API „homelab“ liefert) ----------
+const HL = "\u0001homelab";
+const ROLE = { server: "Server", "ai-node": "KI-Knoten", pi: "Pi", pc: "PC" };
+const HLSTATE = { online: "Online", warnung: "Warnung", fehler: "Fehler", offline: "Offline" };
 let last = null;
 let sel = null;
 try { sel = localStorage.getItem("nx_display_project") || null; } catch { sel = null; }
@@ -224,10 +234,11 @@ const RANK = { wartet: 0, arbeitet: 1, bereit: 2, fertig: 3 };
 function projects(d) {
   const seen = [];
   for (const p of (d.processes || [])) if (!seen.includes(projOf(p))) seen.push(projOf(p));
+  if (d.homelab && Array.isArray(d.homelab.nodes)) seen.push(HL);
   return seen;
 }
 function view(d) {
-  if (!sel) return d;
+  if (!sel || sel === HL) return d;
   const ps = (d.processes || []).filter((p) => projOf(p) === sel)
     .sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9) || Date.parse(b.updated) - Date.parse(a.updated));
   const main = ps[0];
@@ -252,11 +263,18 @@ function step(dir) {
 }
 function renderSel(d) {
   const list = projects(d);
-  if (sel && !list.includes(sel)) list.push(sel);
+  if (sel && sel !== HL && !list.includes(sel)) list.push(sel);
   const all = [null, ...list];
   const i = Math.max(0, all.indexOf(sel));
   $("selPos").textContent = `${i + 1} / ${all.length}`;
-  $("selName").textContent = sel || "Alle Projekte";
+  $("selName").textContent = sel === HL ? "Homelab" : sel || "Alle Projekte";
+  if (sel === HL) {
+    const h = d.homelab || { nodes: [], online: 0, total: 0 };
+    const warn = h.nodes.filter((n) => n.status === "warnung" || n.status === "fehler").length;
+    $("selMeta").textContent = [`${h.online}/${h.total} online`, warn ? `${warn} mit Warnung` : null].filter(Boolean).join(" · ");
+    $("selDots").innerHTML = all.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("");
+    return;
+  }
   const ps = sel ? (d.processes || []).filter((p) => projOf(p) === sel) : (d.processes || []);
   const w = ps.filter((p) => p.status === "arbeitet").length, wa = ps.filter((p) => p.status === "wartet").length;
   $("selMeta").textContent = ps.length
@@ -309,6 +327,7 @@ function render(full) {
 
   // Prozesse
   const ps = d.processes || [];
+  $("procTitle").textContent = "Laufende Prozesse";
   $("procCount").textContent = ps.length ? `${m.sessions_working || 0} aktiv · ${ps.length} gesamt` : "";
   $("procs").innerHTML = ps.map((x) => `<div class="proc"><div class="top"><span class="name">${esc(x.name)}</span><span class="badge ${esc(x.status)}">${esc(STATE[x.status] || x.status)}</span></div>
     ${x.task ? `<div class="line">${esc(x.task)}</div>` : ""}
@@ -329,6 +348,36 @@ function render(full) {
     fill.className = "fill idle"; $("barPct").textContent = "";
     $("barText").textContent = st === "fertig" ? "Fertig" : st === "offline" ? "Offline" : "Kein laufender Auftrag";
   }
+  if (sel === HL) renderHomelab(full);
+}
+
+// Homelab-Seite: Status, Hinweise, Prozesse und Balken zeigen die Rechner statt Claude; das Kontingent bleibt.
+function renderHomelab(d) {
+  if (!d.homelab) { sel = null; return render(d); }
+  const h = d.homelab, nodes = h.nodes || [];
+  const bad = nodes.filter((n) => n.status === "fehler").length, warn = nodes.filter((n) => n.status === "warnung").length;
+  const st = !h.total ? "offline" : bad || h.online < h.total ? "wartet" : warn ? "wartet" : "fertig";
+  $("dot").className = "dot " + st;
+  $("state").textContent = h.total ? `${h.online}/${h.total} online` : "Keine Knoten";
+  $("ago").textContent = "";
+  $("project").textContent = "Homelab";
+  $("task").textContent = nodes.filter((n) => n.status === "online").map((n) => n.name).join(", ") || "";
+  $("tool").textContent = warn + bad ? `${warn + bad} ${warn + bad === 1 ? "Knoten braucht" : "Knoten brauchen"} Aufmerksamkeit` : "";
+  $("tool").style.color = warn + bad ? "var(--warn)" : "";
+  const notes = nodes.filter((n) => n.warn).map((n) => `<div class="note ${n.status === "offline" || n.status === "fehler" ? "error" : "warn"}"><time>${esc(ROLE[n.role] || n.role)}</time><span>${esc(n.name)}: ${esc(n.warn)}${n.status === "offline" && n.last_seen ? ` (zuletzt ${esc(ago(n.last_seen))})` : ""}</span></div>`);
+  $("notes").innerHTML = notes.join("") || `<div class="empty">Alles in Ordnung</div>`;
+  $("notesCount").textContent = notes.length ? `${notes.length}` : "";
+  $("procTitle").textContent = "Rechner im Homelab";
+  $("procCount").textContent = h.total ? `${h.online} online · ${h.total} gesamt` : "";
+  const badge = (s) => ({ online: "fertig", warnung: "wartet", fehler: "wartet", offline: "offline" }[s] || "bereit");
+  $("procs").innerHTML = nodes.map((n) => `<div class="proc"><div class="top"><span class="name">${esc(n.name)}</span><span class="badge ${badge(n.status)}">${esc(HLSTATE[n.status] || n.status)}</span></div>
+    <div class="line">${esc([ROLE[n.role] || n.role, typeof n.ram_used_pct === "number" ? `RAM ${n.ram_used_pct} %` : null, typeof n.disk_free_pct === "number" ? `Platte ${n.disk_free_pct} % frei` : null, typeof n.containers === "number" ? `${n.containers} Container` : null].filter(Boolean).join(" · "))}</div>
+    ${typeof n.ram_used_pct === "number" ? `<div class="mini"><i style="width:${n.ram_used_pct}%"></i></div>` : ""}</div>`).join("")
+    || `<div class="empty">Noch kein Rechner aus dem Homelab-Kit gemeldet</div>`;
+  const pct = h.total ? Math.round((h.online / h.total) * 100) : 0;
+  $("fill").className = h.total ? "fill" : "fill idle"; $("fill").style.width = `${pct}%`;
+  $("barPct").textContent = h.total ? `${pct} %` : "";
+  $("barText").textContent = h.total ? `${h.online} von ${h.total} Rechnern online` : "Homelab-Kit noch nicht eingerichtet";
 }
 
 let failures = 0;

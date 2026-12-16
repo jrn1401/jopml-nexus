@@ -9,6 +9,7 @@ Ein kleines Display, das irgendwo steht und zeigt, was Claude Code gerade macht:
 - **Fortschritt in Prozent**: aus der Aufgabenliste von Claude (erledigte / alle Schritte)
 - **Ausgewähltes Projekt**: „Alle Projekte“ oder ein einzelnes Projekt. Mit ← / → wechseln; Status, Hinweise, Prozesse und Fortschritt zeigen dann nur dieses Projekt. Das Kontingent gilt immer für das ganze Konto.
 - **an/aus**: Bildschirm aus (ESP32: Hintergrundlicht aus), ein Tipp schaltet wieder ein
+- **Homelab-Seite**: hinter dem letzten Projekt (→). Zeigt alle Rechner aus dem Homelab-Kit (Rolle, online/offline, RAM, freie Platte, Container) und Warnungen wie „Platte fast voll“ oder „offline“. Das Kontingent bleibt sichtbar. Details unten.
 
 Bedienung im Browser: Knöpfe rechts, oder Pfeiltasten und Leertaste. Auf dem ESP32: Touch-Knöpfe am rechten Rand, optional echte Taster.
 
@@ -82,3 +83,16 @@ Das Gerät fragt alle 10 Sekunden ab und zeichnet nur neu, wenn sich etwas geän
 | Wipp-/Kippschalter oder dritter Taster für an/aus | `Mini Wippschalter` | nein |
 | JST-1,25-mm-Kabel 4-polig | `JST 1.25mm 4 Pin Kabel` | nein (oft beim Board dabei) |
 | Widerstand 10 kΩ (für GPIO 35) | `Widerstand 10k Sortiment` | nur mit echten Tastern |
+
+## Homelab-Seite
+
+Die Seite erscheint von selbst, sobald die Schnittstelle Homelab-Daten liefert. Rechner kommen über das Homelab-Kit (`jrn1401/homelab-kit`) als Nexus-Apps: ihr Agent meldet sich mit der Plattform `<OS>-<Rolle>` (z. B. `Linux-server`, `Windows-ai-node`, `Linux-pi`) und schickt `ram_used_pct`, `disk_free_pct`, `load_1m`, `containers`.
+
+- Abruf: `GET nx-apps/status?homelab=1` mit demselben Display-Schlüssel. Zusätzlich kommt `homelab: {nodes, online, total}`.
+- Es zählen nur Apps **desselben Nexus-Kontos** wie der Display-Schlüssel, höchstens 12, sortiert Server → KI-Knoten → Pi → PC.
+- Hostnamen, IP-Adressen und andere Kennzahlen verlässt die Funktion nicht; pro Rechner gibt es nur Name, Rolle, Status, RAM, freie Platte, Last, Container und eine Warnung.
+- Offline gilt ein Rechner, wenn er länger als 3 × sein Abfrage-Intervall (mindestens 90 s) still ist. Warnung bei weniger als 10 % freier Platte oder mehr als 92 % RAM.
+- Logik: `supabase/functions/nx-apps/homelab.ts`, Test: `node --experimental-strip-types --test supabase/functions/nx-apps/homelab.test.ts`.
+- Vorschau: `…/claude-display/#demo`, dann fünfmal → (oder Pfeiltaste rechts).
+
+**Wichtig:** Live erscheint die Seite erst, wenn die geänderte Edge Function `nx-apps` deployt ist. Bis dahin ignoriert die alte Funktion `homelab=1` einfach, und Browser und ESP32 zeigen die Seite nicht an. Nichts geht kaputt.
