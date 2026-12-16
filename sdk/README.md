@@ -20,6 +20,6 @@ API: `https://qeomooxbfpwvcprvmows.supabase.co/functions/v1/nx-apps`
 ## Sicherheit
 
 - Schlüssel nur als Umgebungsvariable `NEXUS_APP_KEY` oder Datei in `.gitignore` – nie ins Repo.
-- Nexus speichert nur SHA-256-Hashes. Rechte pro Schlüssel: `heartbeat`, `logs`, `data`, `commands`.
+- Nexus speichert nur SHA-256-Hashes. Rechte pro Schlüssel: `heartbeat`, `logs`, `data`, `commands`. Zusätzlich gibt es Display-Schlüssel (nur Recht `display`) für `GET /status`: liest Status, Kennzahlen, Prozesse und die letzten Hinweise einer App, ohne Anmeldung per Sitzungs-Token.
 - Sitzungs-Tokens erneuern sich selbst. Der Verbindungsschlüssel rotiert alle 30 Tage, wenn die App ihn speichern darf (`saveKey` / `key_file`); der alte gilt dann noch 7 Tage.
 - Befehle sind nur die, die die App selbst gemeldet hat (plus `ping`). Keine Shell-/Code-Befehle anbieten.

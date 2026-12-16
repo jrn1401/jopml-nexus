@@ -1,0 +1,28 @@
+# Claude-Status-Display: Homelab-Helfer testen und die CYD-Firmware bauen (nur wenn sich dort etwas ändert).
+name: Claude-Status-Display
+on:
+  push:
+    paths: ["claude-display/**", "supabase/functions/nx-apps/**", ".github/workflows/claude-display.yml"]
+  pull_request:
+    paths: ["claude-display/**", "supabase/functions/nx-apps/**", ".github/workflows/claude-display.yml"]
+permissions:
+  contents: read
+jobs:
+  homelab-helfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: node --experimental-strip-types --test supabase/functions/nx-apps/homelab.test.ts
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: PlatformIO installieren
+        run: pip install --quiet platformio
+      - name: Firmware bauen (ohne echte Zugangsdaten)
+        working-directory: claude-display/firmware/cyd
+        run: |
+          cp include/secrets.example.h include/secrets.h
+          pio run -e cyd
