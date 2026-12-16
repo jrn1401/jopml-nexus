@@ -1,11 +1,13 @@
 // JOPML Nexus – App-Shell: Anmeldung, Navigation, Router, Suche, Benachrichtigungen, Schnellaktionen.
 import { launcherButton, appButton } from "./lib/topextras.js";
 import { sb, rpc, projects, local } from "./lib/api.js";
-import { h, icon, clear, toast, toastErr, fmtAgo, modal, debounce, errMsg } from "./lib/ui.js";
+import { h, icon, clear, toast, toastErr, fmtAgo, modal, debounce, errMsg, errorHelp, setErrorFixer } from "./lib/ui.js";
 import { newProject, newModule, connectServer, newEvent, uploadDialog, openAssistant, syncHelp } from "./lib/actions.js";
 import { CONFIG } from "./config.js";
 import { installErrorLog } from "./lib/errlog.js";
 import { serverUp, waitForServer } from "./lib/health.js";
+import { donateNavLink } from "./lib/donate.js";
+import { ADMIN_HUBS, visibleHubs, hubFor, hubTarget, rememberTab, hubBar } from "./lib/hubs.js";
 installErrorLog("web", (p) => rpc("nx_log_error", { p }));
 
 const root = document.getElementById("root");
@@ -15,17 +17,13 @@ const ROUTES = [
   [/^\/events$/, "events"], [/^\/events\/([\w-]+)$/, "event"], [/^\/jopml$/, "jopml"],
   [/^\/files$/, "files"], [/^\/activity$/, "activity"], [/^\/settings$/, "settings"], [/^\/system$/, "system"], [/^\/shares$/, "shares"], [/^\/web(?:\/([0-9a-f-]{36}))?$/, "web"],
   [/^\/(impressum|datenschutz|nutzung|agb|inhalte|ki|cookies|barrierefreiheit|veranstalter|sicherheit|melden)$/, "legal"], [/^\/connections$/, "connections"], [/^\/betrieb$/, "betrieb"], [/^\/hosting$/, "hosting"],
-  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/kinetz$/, "kinetz"],
+  [/^\/tasks$/, "tasks"], [/^\/door\/([\w-]+)$/, "door"], [/^\/links$/, "links"], [/^\/security$/, "security"], [/^\/errors$/, "errors"], [/^\/help$/, "help"], [/^\/users$/, "users"], [/^\/studio(?:\/(\w+))?$/, "studio"], [/^\/recht(?:\/(\w+))?$/, "recht"], [/^\/schule(?:\/([0-9a-f-]{36}))?$/, "schule"], [/^\/apps(?:\/([0-9a-f-]{36}))?$/, "apps"], [/^\/netz$/, "netz"], [/^\/kinetz(?:\/(\w+))?$/, "creator"], [/^\/creator(?:\/(\w+))?$/, "creator"], [/^\/ki-link$/, "kilink"], [/^\/tarife$/, "plans"],
 ];
-const NAV_GROUPS = [
-  ["Übersicht", [["#/", "dashboard", "Dashboard"], ["#/apps", "box", "Apps"], ["studio/", "film", "Creator Suite"], ["#/kinetz", "cpu", "KI-Netz"], ["#/studio", "sparkles", "KI-Studio"], ["draw/", "draw", "Drawing Studio"], ["#/recht", "book", "Recht & Formulare"]]],
-  ["Planung", [["#/tasks", "check", "Aufgaben"], ["#/schule", "book", "Schule"], ["#/events", "calendar", "Events"], ["#/projects", "folder", "Projekte"], ["#/files", "file", "Dateien"], ["#/shares", "users", "Teilen & Team"]]],
-  ["Online", [["#/web", "globe", "Websites"], ["#/links", "link", "Marketing-Links"], ["#/jopml", "layers", "JOPML"]]],
-  ["Geräte", [["#/servers", "server", "Geräte & Server"], ["#/hosting", "rocket", "Hosting"]]],
-  ["System", [["#/users", "users", "Benutzer & Rollen"], ["#/security", "lock", "Sicherheit & Push"], ["#/ai", "sparkles", "KI & Tokens"], ["#/connections", "link", "Verbindungen"], ["#/betrieb", "server", "Betrieb (Heim-PC)"], ["#/activity", "activity", "Aktivitäten"], ["#/errors", "alert", "Fehlerzentrale"], ["#/system", "check", "Systemprüfung"], ["#/help", "book", "Handbuch"]]],
-];
-const NAV = NAV_GROUPS.flatMap(([, items]) => items);
-const MOBILE = [["#/", "dashboard", "Start"], ["#/tasks", "check", "Aufgaben"], ["#/events", "calendar", "Events"], ["#/web", "globe", "Websites"], ["#/servers", "server", "Geräte"]];
+// Wenige Module statt vieler Menüpunkte (lib/hubs.js); Reiter nur für Seiten, die es gibt
+const routeExists = (href) => { const p = href.replace(/^#/, "").split("?")[0]; return ROUTES.some(([re]) => re.test(p)); };
+const HUBS = visibleHubs(ADMIN_HUBS, routeExists);
+const NAV = HUBS.flatMap((hub) => hub.tabs);
+const MOBILE = ["start", "planen", "ki", "geraete"].map((id) => HUBS.find((x) => x.id === id)).filter(Boolean);
 
 let user = null, shell = null, unread = 0, lastNotifId = null;
 
@@ -74,6 +72,8 @@ async function boot() {
     window.addEventListener("hashchange", showPublic);
     return showPublic();
   }
+  // Zwei-Faktor: hat das Konto eine Authenticator-App, erst den Code abfragen
+  { const ks = await import("./lib/kontosec.js"); if (await ks.needsSecondFactor()) return ks.secondFactorGate(root, { appName: CONFIG.appName, onDone: () => location.reload() }); }
   let who;
   // Server weg (z. B. Datenbank-Neustart)? Dann NICHT die Anmeldeseite zeigen, sondern klar sagen, was los ist.
   try { who = await rpc("cc_whoami"); } catch (e) { return (await serverUp()) ? renderLogin(errMsg(e)) : renderOffline(); }
@@ -85,6 +85,7 @@ async function boot() {
     if (location.search) history.replaceState(null, "", location.pathname + location.hash);
     if (!who?.email && !who?.anonymous) { await sb.auth.signOut({ scope: "local" }); return renderLogin("Dieses Konto hat keine bestätigte E-Mail-Adresse."); }
     sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+    if (!who?.anonymous) logLogin();
     const { renderWorkspace } = await import("./views/workspace.js");
     await renderWorkspace(root, who);
     const { finishUpgrade } = await import("./lib/upgrade.js");
@@ -92,6 +93,7 @@ async function boot() {
   }
   if (location.search) history.replaceState(null, "", location.pathname + location.hash);
   user = session.user;
+  setErrorFixer((text) => openAssistant(null, text));
   renderShell();
   logLogin();
   sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
@@ -134,7 +136,7 @@ function renderLogin(error) {
   clear(root, h("main.login", h("div.card.login-card",
     h("img.login-cube", { src: "icons/cube.svg", alt: "", width: 180, height: 165, decoding: "async" }),
     h("h1", CONFIG.appName), h("p", "Dein KI-Kontrollzentrum: Server, Websites, Events und API-Schlüssel an einem Ort – übersichtlich ansehen und mit anderen teilen."),
-    gbox, btn, guestBtn,
+    gbox, btn, guestBtn, (() => { const box = h("div"); import("./lib/loginmore.js").then(({ moreLogin }) => box.replaceWith(moreLogin())).catch(() => {}); return box; })(),
     h("div.login-sub", "Jeder kann sich mit Google anmelden und bekommt einen eigenen, privaten Bereich: API-Schlüssel einfügen – Websites, Repos, Events und KI werden automatisch verknüpft. Als Gast kannst du alles 7 Tage lang ohne Konto ausprobieren."),
     h("form.login-link", { onsubmit: (e) => { e.preventDefault(); const m = linkIn.value.match(/([0-9a-f]{32})/); if (!m) return toast("Kein gültiger Gäste-Link", "err"); location.hash = `#/s/${m[1]}`; location.reload(); } },
       linkIn, h("button.btn", { type: "submit" }, "Öffnen")),
@@ -200,6 +202,7 @@ function renderShell() {
     h("div.sidebar-scroll", nav, h("div.nav-label", "Angeheftet"), pinned),
     h("div.sidebar-foot.nav",
       h("a", { href: "#/settings", dataset: { route: "settings" } }, icon("settings"), h("span.label", "Einstellungen")),
+      donateNavLink(),
       h("a.collapse-toggle", { href: "#", onclick: (e) => { e.preventDefault(); app.classList.toggle("collapsed"); local.set("collapsed", app.classList.contains("collapsed")); } },
         icon("sidebar"), h("span.label", "Einklappen"))));
 
@@ -215,7 +218,7 @@ function renderShell() {
   const content = h("main.content", { id: "content", tabindex: -1 });
   const offline = h("div.banner.bad.offline-bar.hidden", icon("wifi"), h("div", "Keine Internetverbindung – angezeigte Daten können veraltet sein."));
   const bottom = h("nav.bottom-nav", { "aria-label": "Schnellnavigation" },
-    MOBILE.map(([href, ic, label]) => h("a", { href, dataset: { route: href.slice(2) || "dashboard" } }, icon(ic), h("span", label))),
+    MOBILE.map((hub) => h("a", { href: hub.tabs[0][0], dataset: { hub: hub.id }, onclick: (e) => { e.preventDefault(); location.hash = hubTarget(hub, "admin"); } }, icon(hub.icon), h("span", hub.label))),
     h("a", { href: "#", onclick: (e) => { e.preventDefault(); app.classList.toggle("nav-open"); } }, icon("menu"), h("span", "Mehr")));
   app.append(sidebar, h("div.main", topbar, offline, content), bottom);
   const net = () => offline.classList.toggle("hidden", navigator.onLine);
@@ -224,16 +227,10 @@ function renderShell() {
   clear(root, h("a.skip-link", { href: "#content", onclick: (e) => { e.preventDefault(); content.focus(); } }, "Zum Inhalt springen"), app);
   shell = { app, nav, pinned, content, bellBadge, statusPill };
 
-  // Gruppen lassen sich auf- und zuklappen (pro Gerät gemerkt) – hält die Seitenleiste kurz
-  const closedGroups = new Set(local.get("navclosed", []));
-  for (const [group, items] of NAV_GROUPS) {
-    const box = h("div.nav-group", { class: closedGroups.has(group) ? "closed" : "" }, items.map(([href, ic, label]) => h("a", { href, dataset: { route: href.slice(2) || "dashboard" } }, icon(ic), h("span.label", label), h("span.nav-badge.hidden"))));
-    const head = h("button.nav-label.nav-toggle", { type: "button", "aria-expanded": String(!closedGroups.has(group)), onclick: () => {
-      const closed = box.classList.toggle("closed"); head.setAttribute("aria-expanded", String(!closed));
-      closed ? closedGroups.add(group) : closedGroups.delete(group); local.set("navclosed", [...closedGroups]);
-    } }, h("span", group), icon("chevronD"));
-    nav.append(head, box);
-  }
+  // Module: ein Eintrag je Bereich; die Unterseiten liegen als Reiter oben im Inhalt
+  nav.append(h("div.nav-group", HUBS.map((hub) => h("a", { href: hub.tabs[0][0], dataset: { hub: hub.id }, title: hub.hint || hub.label,
+    onclick: (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); const t = hubTarget(hub, "admin"); if (t.startsWith("#")) location.hash = t; else location.href = t; } },
+    icon(hub.icon), h("span.label", hub.label), h("span.nav-badge.hidden")))));
   refreshPinned();
   window.addEventListener("cc:nav-refresh", refreshPinned);
   window.addEventListener("hashchange", route);
@@ -282,12 +279,13 @@ async function refreshPinned() {
 
 function markActive() {
   const cur = location.hash.replace(/^#\/?/, "").split("?")[0];
-  shell.app.querySelectorAll(".nav a[data-route], .bottom-nav a[data-route]").forEach((a) => {
-    const r = a.dataset.route;
-    const on = r === "dashboard" ? cur === "" : cur === r || (cur.startsWith(r + "/") && !shell.pinned.querySelector(`[data-route="${cur}"]`));
+  const pinnedOn = shell.pinned.querySelector(`[data-route="${cur}"]`);
+  const hubId = pinnedOn ? null : hubFor(HUBS)?.hub.id;
+  shell.app.querySelectorAll(".nav a[data-route], .nav a[data-hub], .bottom-nav a[data-hub]").forEach((a) => {
+    const on = a.dataset.hub ? a.dataset.hub === hubId : a.dataset.route === cur;
     a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-    if (on) { const g = a.closest(".nav-group.closed"); if (g) { g.classList.remove("closed"); g.previousElementSibling?.setAttribute("aria-expanded", "true"); } }
   });
+  rememberTab(HUBS, "admin");
 }
 
 // ---------------- Router (Views werden erst bei Bedarf geladen) ----------------
@@ -310,14 +308,14 @@ async function route(silent = false) {
     if (seq !== routeSeq) return;
     const node = await mod.default({ args, query: new URLSearchParams(query || ""), user });
     if (seq !== routeSeq) return;
-    c.replaceChildren(node);
+    c.replaceChildren(...[hubBar(HUBS), node].filter(Boolean));
     const t = c.querySelector("h1")?.textContent;
     document.title = t ? `${t} · ${CONFIG.appName}` : CONFIG.appName;
     if (silent) window.scrollTo(0, y); else { c.focus({ preventScroll: true }); window.scrollTo(0, 0); }
   } catch (e) {
     if (seq !== routeSeq || silent) return;
     console.error(e);
-    clear(c, h("div.empty", icon("alert"), h("div.t", "Konnte nicht geladen werden"), h("div.s", errMsg(e)), h("button.btn", { onclick: route }, icon("refresh"), "Erneut versuchen")));
+    clear(c, h("div.empty", icon("alert"), h("div.t", "Konnte nicht geladen werden"), h("div.s", errMsg(e)), errorHelp(e, () => route())));
   }
 }
 
@@ -343,7 +341,7 @@ async function poll() {
     const total = (servers || []).length;
     const bad = (servers || []).filter((s) => s.status === "offline" || s.status === "error" || ((s.status === "online" || s.status === "warning") && stale(s))).length;
     const warn = (servers || []).filter((s) => s.status === "warning").length;
-    const nb = shell.nav.querySelector('[data-route="servers"] .nav-badge');
+    const nb = shell.nav.querySelector('[data-hub="geraete"] .nav-badge');
     if (nb) { nb.textContent = bad + warn; nb.classList.toggle("hidden", !(bad + warn)); }
     const [cls, txt] = !total ? ["b-ok", "Supabase verbunden"] : bad ? ["b-bad", `${bad} Server gestört`] : warn ? ["b-warn", `${warn} Server mit Warnung`] : ["b-ok", "Alle Systeme laufen"];
     shell.statusPill.firstChild.className = `badge plain ${cls}`;
@@ -406,7 +404,7 @@ function openProfile() {
 function openSearch() {
   if (document.querySelector(".palette")) return;
   const KIND = { project: ["folder", "Projekte"], module: ["layers", "Module"], server: ["server", "Server"], file: ["file", "Dateien"], event: ["calendar", "Events"], event_item: ["check", "Event-Einträge"], activity: ["activity", "Aktivitäten"], task: ["check", "Aufgaben"], link: ["link", "Marketing-Links"], app: ["rocket", "Gehostete Apps"], comment: ["users", "Kommentare"], page: ["chevronR", "Seiten"] };
-  const pages = [...NAV.map(([href, , t]) => ({ kind: "page", title: t, route: href })), { kind: "page", title: "Einstellungen", route: "#/settings" }];
+  const pages = [...NAV.map(([href, t, , d]) => ({ kind: "page", title: d ? `${t} – ${d}` : t, route: href })), { kind: "page", title: "Einstellungen", route: "#/settings" }];
   const acts = [["KI-Studio", () => { location.hash = "#/studio"; }], ["Teilen & Gäste", () => { location.hash = "#/shares"; }], ["Neues Event", () => newEvent()], ["Neues Projekt", () => newProject()], ["KI-Assistent", () => openAssistant()], ["Server verbinden", () => connectServer()], ["Datei hochladen", () => uploadDialog()]]
     .map(([t, run]) => ({ kind: "page", title: `Aktion: ${t}`, run }));
   const inp = h("input.input", { placeholder: "Projekte, Aufgaben, Dateien, Events, Links … durchsuchen", "aria-label": "Suche", autocomplete: "off" });

@@ -9,10 +9,15 @@
 //   4. POST /data      {data:{schlüssel: wert | null}}
 //   5. GET  /commands  → offene Befehle;  POST /commands/<id>/result {status, message, result}
 //   6. POST /disconnect → App meldet sich ab
+//   7. GET  /status    Bearer nxk_… mit NUR dem Recht „display“ (Display-Schlüssel) → Status, Kennzahlen,
+//                      Prozesse und die letzten Hinweise der App, nur lesen (z. B. Claude-Status-Display)
+//                      ?homelab=1 → zusätzlich „homelab“: alle Homelab-Knoten desselben Besitzers (Plattform endet
+//                      auf -server/-ai-node/-pc/-pi) mit Rolle, Status, RAM/Platte, Containern – ohne Hostnamen
 //
 // Sicherheit: Schlüssel nur als SHA-256-Hash in der Datenbank, Rechte (Scopes) pro Schlüssel, Größenlimits,
 // einfache Ratenbegrenzung, keine Schlüssel in Antworten oder Protokollen (außer dem neu ausgestellten).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { HOMELAB_PLATFORM_FILTER, homelabList } from "./homelab.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 
@@ -105,6 +110,7 @@ function cleanManifest(m: any) {
 async function handleConnect(req: Request) {
   const k = await authKey(req, "connect");
   if (k instanceof Response) return k;
+  if (k.scopes.includes("display")) return fail("display_key", "Ein Display-Schlüssel kann nur lesen (GET /status)", 403);
   const b = await readJson(req);
   if (b instanceof Response) return b;
   const man = (b.manifest ?? b) as any;
@@ -253,6 +259,33 @@ async function handleResult(req: Request, id: string) {
   return out({ ok: true });
 }
 
+// Nur lesen, für Displays. Kein Sitzungs-Token nötig, damit kleine Geräte (ESP32) mit einem Aufruf auskommen.
+async function handleStatus(req: Request) {
+  const k = await authKey(req, "connect");
+  if (k instanceof Response) return k;
+  if (!k.scopes.includes("display")) return fail("scope", "Hier wird ein Display-Schlüssel erwartet (App › Schlüssel › Display-Schlüssel)", 403);
+  const u = new URL(req.url);
+  const nLogs = Math.max(0, Math.min(20, Number(u.searchParams.get("logs") ?? 8) || 0));
+  const { data: app } = await db.from("nx_apps").select("name,status,status_text,metrics,processes,poll_seconds,last_seen,version").eq("id", k.app_id).single();
+  if (!app) return fail("not_found", "App nicht gefunden", 404);
+  const stale = !app.last_seen || Date.now() - new Date(app.last_seen).getTime() > Math.max((app.poll_seconds || 30) * 3, 90) * 1000;
+  const logs = nLogs ? (await db.from("nx_app_logs").select("at,level,source,message").eq("app_id", k.app_id).neq("source", "nexus")
+    .order("at", { ascending: false }).limit(nLogs)).data ?? [] : [];
+  let homelab: ReturnType<typeof homelabList> | undefined;
+  if (u.searchParams.get("homelab") === "1") {
+    // Nur Apps desselben Besitzers; Hostnamen und sonstige Kennzahlen verlassen die Funktion nicht.
+    const { data: rows } = await db.from("nx_apps").select("name,platform,status,metrics,poll_seconds,last_seen")
+      .eq("owner_id", k.owner_id).or(HOMELAB_PLATFORM_FILTER).limit(50);
+    homelab = homelabList(rows ?? [], Date.now());
+  }
+  return out({
+    name: app.name, status: stale ? "offline" : app.status, status_text: app.status_text, last_seen: app.last_seen,
+    metrics: app.metrics ?? {}, processes: app.processes ?? [], logs: logs.map((l) => ({ ...l, message: String(l.message).slice(0, 300) })),
+    ...(homelab ? { homelab } : {}),
+    server_time: new Date().toISOString(),
+  });
+}
+
 async function handleDisconnect(req: Request) {
   const k = await authKey(req, "session");
   if (k instanceof Response) return k;
@@ -273,6 +306,7 @@ Deno.serve(async (req) => {
     if (req.method === "POST" && path.endsWith("/data")) return await handleData(req);
     if (req.method === "POST" && path.endsWith("/disconnect")) return await handleDisconnect(req);
     if (req.method === "GET" && path.endsWith("/commands")) return await handleCommands(req);
+    if (req.method === "GET" && path.endsWith("/status")) return await handleStatus(req);
     const r = /\/commands\/([0-9a-f-]{36})\/result$/.exec(path);
     if (r && req.method === "POST") return await handleResult(req, r[1]);
     return fail("not_found", "Unbekannter Pfad", 404);

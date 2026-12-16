@@ -245,7 +245,7 @@ async function detail(id) {
       h("h1", { style: { display: "flex", alignItems: "center", gap: "10px" } }, app.name, badgeFor(app)),
       h("p", [app.description, app.last_seen ? `Heartbeat ${fmtAgo(app.last_seen)}` : "Noch nie verbunden", app.version ? `v${app.version}` : null, app.platform, app.host].filter(Boolean).join(" · "))),
     h("div.row", { style: { flexWrap: "wrap" } },
-      /creator suite/i.test(app.name || "") ? h("a.btn.primary", { href: "studio/" }, icon("film"), "Studio öffnen") : null,
+      /creator suite/i.test(app.name || "") ? h("a.btn.primary", { href: "#/kinetz" }, icon("cpu"), "KI-Netz · Creator Suite") : null,
       h("button.btn", { onclick: () => sendCommand(app, { name: "ping", description: "Erreichbarkeit prüfen", params: {} }) }, icon("zap"), "Ping"),
       h("button.btn", { onclick: () => editApp(app) }, icon("edit"), "Bearbeiten"),
       h("button.btn", { onclick: () => lockApp(app) }, icon("lock"), "Notaus"),
@@ -398,6 +398,9 @@ function keysTab(app, keys) {
       h("div.row", h("button.btn.sm.primary", { onclick: () => rotateKey(app) }, icon("refresh"), "Neuen Schlüssel erzeugen"))),
       h("div.card-body", h("p.muted", { style: { marginTop: 0, fontSize: "13px" } }, "Der Verbindungsschlüssel steht in der App (NEXUS_APP_KEY). Ein neuer Schlüssel ersetzt den alten; der alte gilt auf Wunsch noch eine Übergangszeit, damit die App ohne Ausfall umgestellt werden kann."),
         h("div.list", connect.length ? connect.map(row) : [h("div.faint", "Kein Schlüssel.")]))),
+    h("section.card", h("div.card-head", h("h3", "Display-Schlüssel (nur lesen)"),
+      h("div.row", h("button.btn.sm", { onclick: () => displayKey(app) }, icon("plus"), "Display-Schlüssel erzeugen"))),
+      h("div.card-body", h("p.muted", { style: { marginTop: 0, fontSize: "13px" } }, "Für Anzeigen wie das Claude-Status-Display: liest Status, Kennzahlen, Prozesse und Hinweise dieser App, kann aber nichts senden oder steuern. Erscheint oben bei den Verbindungsschlüsseln mit dem Recht „display“ und lässt sich dort widerrufen."))),
     h("section.card", h("div.card-head", h("h3", `Aktive Sitzungen (${sessions.length})`)),
       h("div.card-body", h("p.muted", { style: { marginTop: 0, fontSize: "13px" } }, "Sitzungs-Tokens (nxa_…) entstehen beim Anmelden, gelten 24 Stunden und erneuern sich beim Heartbeat selbst."),
         h("div.list", sessions.length ? sessions.slice(0, 10).map(row) : [h("div.faint", "Keine aktive Sitzung.")]))));
@@ -410,6 +413,20 @@ function rotateKey(app) {
     const r = await rpc("nx_app_key_rotate", { p_app: app.id, p_grace_hours: Number(v.grace) });
     showKey(app, r.key, refresh);
   }, { submit: "Erzeugen" });
+}
+async function displayKey(app) {
+  try {
+    const r = await rpc("nx_app_display_key", { p_app: app.id });
+    const url = `https://jrn1401.github.io/jopml-nexus/claude-display/#key=${r.key}`;
+    const m = modal(`Display-Schlüssel für ${app.name}`, h("div.stack", { style: { gap: "12px" } },
+      h("div.banner.warn", icon("lock"), h("div", h("b", "Nur jetzt sichtbar. "), "Der Schlüssel kann nur lesen. Trotzdem nicht öffentlich teilen.")),
+      codeBlock("Display-Schlüssel", r.key),
+      codeBlock("Web-Anzeige (Handy, Tablet, Browser)", url),
+      codeBlock("ESP32 (secrets.h)", `#define NEXUS_DISPLAY_KEY "${r.key}"\n`)), {
+      wide: true, onClose: refresh,
+      foot: [h("a.btn", { href: url, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "Anzeige öffnen"), h("button.btn.primary", { onclick: () => m.close() }, "Fertig")],
+    });
+  } catch (e) { toastErr(e); }
 }
 async function revokeKey(k) {
   if (!(await confirmDialog("Schlüssel widerrufen?", k.kind === "connect" ? "Die App kann sich mit diesem Schlüssel nicht mehr anmelden. Alle daraus entstandenen Sitzungen enden sofort." : "Die Sitzung endet sofort. Die App meldet sich mit ihrem Verbindungsschlüssel neu an.", { ok: "Widerrufen" }))) return;

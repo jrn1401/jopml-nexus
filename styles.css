@@ -1315,3 +1315,18 @@ button.ov-tile { cursor: pointer; } button.ov-tile:hover { border-color: var(--p
 .sc-wrap summary{cursor:pointer;padding:2px 0 6px}
 .sc-t td,.sc-t th{padding:5px 8px;font-size:13px;white-space:nowrap}.sc-t td:first-child{white-space:normal}
 .sc-t .sc-sum td{border-top:2px solid var(--line-2)}
+
+/* Module (lib/hubs.js): Reiterleiste oben im Inhalt */
+.hub-bar { margin: -4px 0 18px; }
+.hub-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
+.hub-title .faint { font-size: 12.5px; }
+.hub-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.hub-tabs::-webkit-scrollbar { display: none; }
+.hub-tabs a { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; color: var(--text-2); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 520; font-size: 13.5px; flex: none; }
+.hub-tabs a:hover { color: var(--text); }
+.hub-tabs a.on { color: var(--text); border-bottom-color: var(--primary); }
+.hub-tabs svg { width: 15px; height: 15px; }
+@media (max-width: 720px) { .hub-title .faint { display: none; } .hub-tabs a { height: 44px; padding: 0 10px; } }
+/* Fehler-Hinweis mit „Mit KI beheben“ */
+.toast .toast-act { margin-left: 8px; background: none; border: 1px solid currentColor; color: inherit; border-radius: 7px; padding: 3px 8px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.err-help { margin-top: 10px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
