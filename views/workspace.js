@@ -1,15 +1,18 @@
 // Eigener Bereich für jeden angemeldeten Nutzer: verknüpfte Projekte (Websites, Repos, Events, KI …),
 // Verbinden-Assistent, KI-Assistent über die eigenen Daten, Geteiltes, Design und Datenschutz.
 // Alles läuft über RLS (owner_id = auth.uid()) bzw. die Edge Function nx-api – keine fremden Daten sichtbar.
+import { securityCard } from "../lib/kontosec.js";
 import { dailyBriefing } from "../lib/aiassist.js";
 import { launcherButton, appButton } from "../lib/topextras.js";
 import { sb, q, rpc, nx, local } from "../lib/api.js";
-import { h, icon, clear, toast, toastErr, fmtAgo, fmtDateTime, fmtEUR, empty, errMsg, confirmDialog, formModal, debounce, stat, modal } from "../lib/ui.js";
+import { h, icon, clear, toast, toastErr, fmtAgo, fmtDateTime, fmtEUR, empty, errMsg, confirmDialog, formModal, debounce, stat, modal, errorHelp, setErrorFixer } from "../lib/ui.js";
+import { USER_HUBS, visibleHubs, hubFor, hubTarget, rememberTab, hubBar } from "../lib/hubs.js";
 import { connectDialog, connectionsList, PROVIDERS } from "../lib/connect.js";
 import { designPanel } from "../lib/design.js";
 import { legalLinks, legalPage, LEGAL_PAGES } from "./legal.js";
 import { renderShared } from "./guest.js";
 import { CONFIG } from "../config.js";
+import { donateListItem } from "../lib/donate.js";
 import { webCockpit, webList, siteFor } from "../lib/web.js";
 import { openShareDialog } from "../lib/share.js";
 import { openAiDrawer, memoryDialog } from "../lib/assistant.js";
@@ -45,31 +48,34 @@ export async function renderWorkspace(root, who) {
     ann && !local.get(annKey, false) ? h(`div.banner${ann.level === "warn" ? ".warn" : ann.level === "ok" ? ".ok" : ""}`, { style: { margin: "0 0 12px" } }, icon(ann.level === "warn" ? "alert" : "bell"),
       h("div", { style: { flex: 1 } }, ann.text), h("button.btn.sm.ghost", { "aria-label": "Ankündigung schließen", onclick: (e) => { local.set(annKey, true); e.currentTarget.closest(".banner").remove(); } }, "OK")) : null);
   // Bereiche – gefiltert nach Admin-Schaltern, Gastmodus und den gewählten Interessen („Wofür nutzt du Nexus?“)
-  const interests = mods || local.get("ws:interests", null);
-  const NAV = [["#/", "Übersicht", null, "dashboard", null], ["#/events", "Events", "events", "calendar", "events"], ["#/aufgaben", "Aufgaben", "tasks", "check", "tasks"],
-    ["#/websites", "Websites", "websites", "globe", "web"], ["#/verbindungen", "Verbindungen", "connections", "link", "web"], ["#/geteilt", "Geteilt", "shares", "users", null],
-    ["#/studio", "KI-Studio", "ai", "sparkles", null], ["draw/", "Drawing Studio", null, "draw", null], ["#/recht", "Recht & Formulare", null, "book", null], ["#/hilfe", "Hilfe", "help", "info", null], ["#/einstellungen", "Einstellungen", null, "settings", null]]
-    .filter(([r, , f]) => !(guest && ["#/verbindungen"].includes(r)) && (!f || feat(f)) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])))
-    // alle Bereiche bleiben sichtbar – gewählte Interessen („Wofür nutzt du Nexus?“) rücken nur nach vorne
-    .map((x, i) => [x, i]).sort((a, b) => ((interests && a[0][4] && interests.includes(a[0][4]) ? 0 : 1) - (interests && b[0][4] && interests.includes(b[0][4]) ? 0 : 1)) || a[1] - b[1]).map(([x]) => x)
-    .sort((a, b) => (a[0] === "#/" ? -1 : b[0] === "#/" ? 1 : 0));
-  // Handy: Leiste unten mit den 4 wichtigsten Bereichen + „Mehr“
-  const MAIN = NAV.filter(([r]) => r !== "#/einstellungen").slice(0, 4);
+  const FEAT = { "#/events": "events", "#/aufgaben": "tasks", "#/websites": "websites", "#/verbindungen": "connections", "#/geteilt": "shares", "#/studio": "ai", "#/hilfe": "help", "#/kinetz": "ai", "#/ki-link": "ai" };
+  // Optionale Seiten erst zeigen, wenn es sie gibt (werden von anderen Teilen nachgeliefert)
+  const OPTIONAL = { "#/ki-link": "./kilink.js" };
+  const have = {};
+  await Promise.all(Object.entries(OPTIONAL).map(async ([r, f]) => { have[r] = await fetch(new URL(f, import.meta.url), { method: "HEAD" }).then((x) => x.ok).catch(() => false); }));
+  const allowed = (r) => !(guest && ["#/verbindungen", "#/apps", "#/kinetz", "#/ki-link"].includes(r)) && (!FEAT[r] || feat(FEAT[r])) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])) && (!(r in OPTIONAL) || have[r]);
+  const HUBS = visibleHubs(USER_HUBS, allowed);
+  const NAV = HUBS.flatMap((x) => x.tabs);
+  const goHub = (hub) => (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); const t = hubTarget(hub, "ws"); if (t.startsWith("#")) location.hash = t; else location.href = t; };
+  // Handy: Leiste unten mit den 4 wichtigsten Modulen + „Mehr“
+  const MAIN = HUBS.slice(0, 4);
   const tabbar = h("nav.ws-tabbar", { "aria-label": "Bereiche" },
-    MAIN.map(([href, t, , ic]) => h("a", { href, dataset: { r: href } }, icon(ic), h("span", t))),
+    MAIN.map((hub) => h("a", { href: hub.tabs[0][0], dataset: { hub: hub.id }, onclick: goHub(hub) }, icon(hub.icon), h("span", hub.label))),
     h("button", { type: "button", onclick: () => {
-      const m = modal("Alle Bereiche", h("div.list", NAV.map(([href, t, , ic]) => h("a.list-item", { href, onclick: () => m.close() }, icon(ic), h("div.li-main", h("div.li-title", t)))),
+      const m = modal("Alle Bereiche", h("div.list", NAV.map(([href, t, ic, d]) => h("a.list-item", { href, onclick: () => m.close() }, icon(ic), h("div.li-main", h("div.li-title", t), d ? h("div.li-sub", d) : null))),
+        h("a.list-item", { href: "#/einstellungen", onclick: () => m.close() }, icon("settings"), h("div.li-main", h("div.li-title", "Einstellungen"))),
         feat("ai") ? h("button.list-item", { onclick: () => { m.close(); aiDrawer(); } }, icon("bot"), h("div.li-main", h("div.li-title", "KI fragen"))) : null,
         h("a.list-item", { href: "m.html" }, icon("bell"), h("div.li-main", h("div.li-title", "Handy-App & Benachrichtigungen"))),
         h("a.list-item", { href: "#/download", onclick: (e) => { e.preventDefault(); m.close(); location.hash = "#/download"; location.reload(); } }, icon("download"), h("div.li-main", h("div.li-title", "JOPML Launcher herunterladen")))));
     } }, icon("menu"), h("span", "Mehr")));
   const top = h("header.guest-top",
     h("a.brand", { href: "#/" }, h("div.brand-mark", icon("logo")), h("div.brand-text", CONFIG.appName, h("small", "Mein Bereich"))),
-    h("nav.ws-nav", { "aria-label": "Bereiche" }, NAV.map(([href, t]) => h("a", { href, dataset: { r: href } }, t))),
+    h("nav.ws-nav", { "aria-label": "Bereiche" }, HUBS.map((hub) => h("a", { href: hub.tabs[0][0], dataset: { hub: hub.id }, title: hub.hint || hub.label, onclick: goHub(hub) }, hub.label))),
     h("div.spacer"), appButton(), launcherButton(),
     feat("ai") ? h("button.icon-btn", { title: "KI-Assistent", "aria-label": "KI-Assistent", onclick: () => aiDrawer() }, icon("bot")) : null,
-    feat("connections") ? h("button.icon-btn", { title: "Verbinden", "aria-label": "Dienst verbinden", onclick: () => connect(show) }, icon("plus")) : null,
+    feat("connections") ? h("button.icon-btn", { title: "API-Schlüssel hinzufügen", "aria-label": "API-Schlüssel hinzufügen", onclick: () => connect(show) }, icon("plus")) : null,
     h("button.icon-btn", { title: who.email, "aria-label": "Profil", style: { padding: 0 }, onclick: () => (location.hash = "#/einstellungen") }, avatar));
+  setErrorFixer((text) => (feat("ai") ? aiDrawer(text) : null));
   clear(root, h("a.skip-link", { href: "#content", onclick: (e) => { e.preventDefault(); body.focus(); } }, "Zum Inhalt springen"), h("div.guest-wrap", top, body, tabbar));
 
   let seq = 0;
@@ -78,7 +84,10 @@ export async function renderWorkspace(root, who) {
     if (location.hash === "#/neues-event") { location.replace("#/events"); setTimeout(() => Promise.resolve().then(() => Promise.all([import("../lib/eventwizard.js"), import("./wsevents.js")]).then(([w, e]) => w.eventWizard({ admin: false, quick: () => e.eventForm(null, (x) => { location.hash = `#/events/${x.id}`; }) }))), 500); return; }
     const hash = (location.hash || "#/").split("?")[0];
     const s = ++seq;
-    root.querySelectorAll(".ws-nav a, .ws-tabbar a").forEach((a) => { const on = a.dataset.r === hash || (a.dataset.r === "#/geteilt" && hash.startsWith("#/g/")) || (a.dataset.r === "#/websites" && hash.startsWith("#/web/")) || (a.dataset.r === "#/events" && hash.startsWith("#/events/")); a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const alias = hash.startsWith("#/g/") ? "#/geteilt" : hash.startsWith("#/web/") ? "#/websites" : hash.startsWith("#/p/") ? "#/" : hash;
+    const curHub = hubFor(HUBS, alias)?.hub.id;
+    root.querySelectorAll(".ws-nav a, .ws-tabbar a").forEach((a) => { const on = a.dataset.hub === curHub; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    rememberTab(HUBS, "ws");
     body.replaceChildren(h("div.skel", { style: { height: "160px" } }));
     try {
       let node;
@@ -96,15 +105,19 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (hash === "#/netz") { const m = await import("./netz.js"); node = await m.default({ admin: false }); }
+      else if (/^#\/apps(\/[0-9a-f-]{36})?$/.test(hash) && allowed("#/apps")) { const m = await import("./apps.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
+      else if (/^#\/(kinetz|creator)(\/\w+)?$/.test(hash) && allowed("#/kinetz")) { const m = await import("./creator.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
+      else if (/^#\/ki-link(\/\w+)?$/.test(hash) && allowed("#/ki-link")) { const m = await import("./kilink.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
       else if (/^#\/recht(\/\w+)?$/.test(hash)) { const { rechtPage } = await import("./recht.js"); node = await rechtPage(hash.split("/")[2] || "", { admin: !!who.admin }); }
       else if (/^#\/studio(\/\w+)?$/.test(hash)) { const { studioPage } = await import("./studio.js"); node = await studioPage(hash.split("/")[2] || "", { admin: !!who.admin, uid: who.id }); }
       else node = await overview();
       if (s !== seq) return;
-      body.replaceChildren(banner, node, leg ? null : legalLinks());
-      document.title = `${leg ? LEGAL_PAGES[leg[1]] : (top.querySelector(".ws-nav a.on")?.textContent || "Mein Bereich")} · ${CONFIG.appName}`;
+      body.replaceChildren(...[banner, leg ? null : hubBar(HUBS), node, leg ? null : legalLinks()].filter(Boolean));
+      document.title = `${leg ? LEGAL_PAGES[leg[1]] : (node.querySelector?.("h1")?.textContent || top.querySelector(".ws-nav a.on")?.textContent || "Mein Bereich")} · ${CONFIG.appName}`;
       if (location.hash !== "#/" && document.activeElement?.closest?.(".ws-nav")) body.focus({ preventScroll: true });
     } catch (e) {
-      if (s === seq) body.replaceChildren(empty("alert", "Konnte nicht geladen werden", /not_shared/.test(errMsg(e)) ? "Diese Freigabe gibt es nicht mehr." : errMsg(e), h("button.btn", { onclick: show }, icon("refresh"), "Erneut versuchen")));
+      if (s === seq) body.replaceChildren(empty("alert", "Konnte nicht geladen werden", /not_shared/.test(errMsg(e)) ? "Diese Freigabe gibt es nicht mehr." : errMsg(e), errorHelp(e, show)));
     }
   }
 
@@ -209,7 +222,8 @@ export async function renderWorkspace(root, who) {
         h("a.list-item", { href: "#/skills", onclick: (e) => { e.preventDefault(); location.hash = "#/skills"; location.reload(); } }, icon("bot"), h("div.li-main", h("div.li-title", "Claude-Skills für Nexus"), h("div.li-sub", "Anleitung, Download und Prompt"))),
         h("a.list-item", { href: "#/download", onclick: (e) => { e.preventDefault(); location.hash = "#/download"; location.reload(); } }, icon("download"), h("div.li-main", h("div.li-title", "JOPML Launcher herunterladen"))),
         h("button.list-item", { onclick: () => aiDrawer() }, icon("bot"), h("div.li-main", h("div.li-title", "KI fragen"))),
-        h("a.list-item", { href: "#/hilfe" }, icon("info"), h("div.li-main", h("div.li-title", "Hilfe & Anleitungen"))))))),
+        h("a.list-item", { href: "#/hilfe" }, icon("info"), h("div.li-main", h("div.li-title", "Hilfe & Anleitungen"))),
+        donateListItem())))),
       err ? h("div.banner.bad", { style: { marginBottom: "14px" } }, icon("alert"), h("div", `${err} Verbindung${err === 1 ? "" : "en"} mit Fehler – `, h("a", { href: "#/verbindungen" }, "ansehen"))) : null,
       charts() && projects.length ? h("div.grid.g-2", { style: { marginBottom: "16px" } },
         h("section.card", h("div.card-head", h("h3", "Projekte nach Art")), h("div.card-body", donut(Object.entries(counts).map(([k, n], i) => ({ name: KINDS[k]?.[0] || k, value: n, color: PALETTE[i % 6] })), { size: 110 }))),
@@ -243,9 +257,9 @@ export async function renderWorkspace(root, who) {
   // ---------- Verbindungen ----------
   async function connectionsPage() {
     return h("div",
-      h("div.page-head", h("div", h("h1", "Verbindungen"), h("p", "API-Schlüssel einfügen – Dienst wird erkannt, geprüft und stündlich abgerufen.")),
+      h("div.page-head", h("div", h("h1", "API-Schlüssel"), h("p", "Schlüssel einfügen (beliebig viele, auch mehrere pro Anbieter) – der Dienst wird erkannt, geprüft und stündlich abgerufen.")),
         h("div.row", { style: { gap: "8px" } }, h("button.btn", { onclick: async (e) => { e.currentTarget.disabled = true; try { const r = await nx("sync"); const bad = r.results.filter((x) => x.error).length; toast(bad ? `${bad} Fehler beim Abruf` : `${r.results.length} Verbindung(en) aktualisiert`, bad ? "err" : "ok"); show(); } catch (er) { toastErr(er); } } }, icon("refresh"), "Alle abrufen"),
-          h("button.btn.primary", { onclick: () => connect(show) }, icon("plus"), "Verbinden"))),
+          h("button.btn.primary", { onclick: () => connect(show) }, icon("plus"), "Schlüssel hinzufügen"))),
       h("div.card", h("div.card-body", await connectionsList(show))),
       h("div.card.card-pad", { style: { marginTop: "16px" } }, h("h3", { style: { margin: "0 0 10px", fontSize: "14px" } }, "Unterstützte Dienste"),
         h("div.prov-grid", PROVIDERS.map(([, n, what, url, fmt]) => h("a.prov", { href: url, target: "_blank", rel: "noopener noreferrer" }, h("strong", n), h("span", what), h("small", fmt))))),
@@ -288,6 +302,8 @@ export async function renderWorkspace(root, who) {
         h("section.card", h("div.card-head", h("h3", "Handy & Benachrichtigungen")), h("div.card-body.stack",
           h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Mit der Handy-App bekommst du Benachrichtigungen (fällige Aufgaben, Website-Ausfälle) und siehst das Wichtigste auf einen Blick. Dort kannst du auch Leute ohne Konto einladen."),
           h("div.row.wrap", appButton(), h("a.btn", { href: "m.html" }, "Handy-App öffnen")))),
+        guest ? null : securityCard(),
+        guest ? null : (() => { const box = h("div"); import("./plans.js").then((m) => m.myPlanCard()).then((c) => c && box.replaceWith(c)).catch(() => {}); return box; })(),
         h("section.card", h("div.card-head", h("h3", "Konto & Daten")), h("div.card-body", h("div.list",
           h("div.list-item", h("div.li-main", h("div.li-title", "KI-Wissen"), h("div.li-sub", "Was die KI gelernt hat – ansehen, ergänzen, vergessen")), h("button.btn.sm", { onclick: () => memoryDialog() }, icon("sparkles"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Meine Daten exportieren"), h("div.li-sub", "Projekte und Verbindungen als JSON (ohne Schlüssel)")), h("button.btn.sm", { onclick: exportData }, icon("download"), "Export")),

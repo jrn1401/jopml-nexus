@@ -12,6 +12,14 @@ jobs:
       - name: Service-Worker-Liste vollständig
         run: |
           for f in $(grep -o '"\(lib\|views\)/[a-z0-9-]*\.js"' sw.js | tr -d '"'); do test -f "$f" || { echo "fehlt: $f"; exit 1; }; done
+  ki-link:
+    # Persönlicher KI-Link (Remote-MCP nx-mcp): Edge Function ohne Netz gegen eine Datenbank-Attrappe
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: npx --yes deno@2 test --allow-env --allow-read --allow-net supabase/functions/nx-mcp/index.test.ts
   smoke:
     # Lädt Nexus im echten Browser: Startseite, Anmeldung und Ausfall-Anzeige (Supabase blockiert) müssen funktionieren
     runs-on: ubuntu-latest
@@ -37,3 +45,17 @@ jobs:
           sudo systemctl start postgresql
           sudo cp -r supabase /tmp/sb && sudo chown -R postgres /tmp/sb
           sudo -u postgres bash /tmp/sb/tests/run.sh
+  nx-api-auto:
+    # Automatische Modellwahl + Rechtsfrage-Erkennung im KI-Chat
+    runs-on: ubuntu-latest
+  nexus-mcp:
+    # MCP-Server für Claude/Gemini (tools/nexus-mcp): Protokoll-Tests mit nachgebautem Nexus
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tools/nexus-mcp } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - run: npx --yes deno@2 test supabase/functions/nx-api/autopick.test.ts
+      - run: npm ci
+      - run: npm test
