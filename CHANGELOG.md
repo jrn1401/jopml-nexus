@@ -12,6 +12,8 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 - **Live-Tracker** des Creator-Suite-PCs (CPU, RAM, GPU-Last, Watt, Temperatur, Grafikspeicher) mit Verlauf (2 h), aktualisiert alle 20 s.
 - Admin: Mitglieder zeigen Stufe und PCs, Knopf „Zu Freund/Zu Basis“; Rechenknoten zeigen Community-PCs mit Besitzer.
 - Migration `supabase/migrations/nx_ai_public.sql` (+ Tests `supabase/tests/nx_ai_public.test.sql`).
+- **KI-Studio nutzt das KI-Netz:** Modelle „KI-Netz · …“ wählbar; ist die Cloud-KI am Limit, übernimmt automatisch das KI-Netz (größtes Modell zuerst).
+- **Übergabe zwischen KIs (Arbeitsprotokoll):** Ist Claude, Gemini oder ChatGPT am Limit, wird der Stand gespeichert (Aufgabe, erledigt, nächster Schritt, Dateien, Repo/Branch). Karte „Übergaben“ in der Übersicht mit „Weiter-Prompt kopieren“, „Im KI-Netz weitermachen“ (Creator-Suite-KI), „Fortschreiben“, „Erledigt“. Für Claude Code: `nexus_agent.py handoff put|list|take|done`. Migration `nx_ai_handoff.sql` (+ Tests), erledigte Übergaben werden nach 90 Tagen gelöscht.
 
 ## KI-Netz · Creator Suite zusammengeführt (15.12.2026)
 

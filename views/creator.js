@@ -7,6 +7,7 @@ import { h, icon, fmtAgo } from "../lib/ui.js";
 import { liveStatus } from "./apps.js";
 import { loadOverview, kinetzStats, missingNote, myApps, invites, members, workers, recent, agentKeys } from "./kinetz.js";
 import { loadMine, mineCard, joinCard, trackerCard } from "./kinetz-mine.js";
+import { loadHandoffs, handoffCard } from "./kinetz-handoff.js";
 
 const TABS = [["uebersicht", "Übersicht"], ["studio", "Creator Suite"], ["login", "Anmeldung"]];
 const STUDIO = "studio/";
@@ -37,9 +38,9 @@ async function creatorApp() {
 
 // ---------------- Übersicht: mein Zugang + (Admin) das ganze Netz ----------------
 async function uebersicht() {
-  const [app, o, mine, apps] = await Promise.all([creatorApp(), loadOverview(), loadMine().catch(() => null), myApps()]);
+  const [app, o, mine, apps, hand] = await Promise.all([creatorApp(), loadOverview(), loadMine().catch(() => null), myApps(), loadHandoffs().catch(() => null)]);
   if (o === "missing") return missingNote();
-  const parts = [engineCard(app), app ? trackerCard(app) : null, mine ? mineCard(mine) : null];
+  const parts = [engineCard(app), app ? trackerCard(app) : null, mine ? mineCard(mine) : null, hand ? handoffCard(hand) : null];
   if (o) parts.push(kinetzStats(o), invites(o.invites), members(o.members), workers(o.workers), recent(o.recent));
   parts.push(agentKeys(apps), app ? await notes(app) : null);
   return h("div.stack", { style: { gap: "16px" } }, ...parts);
