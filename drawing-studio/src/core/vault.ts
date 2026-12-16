@@ -64,7 +64,9 @@ export function addIdeas(m: MindMap, ideas: IdeaInput[], now = new Date().toISOS
   for (const idea of ideas) {
     const text = idea.text.trim();
     if (!text) continue;
-    const r = addEntries(map, text);
+    // #schlagwörter werden zu Tags und stehen nicht mehr im Titel
+    const clean = text.replace(/(^|[ \t])#[\p{L}\d_-]{2,30}(?=$|[\s,.;!?])/gmu, "$1").replace(/[ \t]+$/gm, "").trim() || text;
+    const r = addEntries(map, clean);
     map = r.map;
     for (const p of r.placements) {
       placements.push(p);
@@ -402,4 +404,195 @@ export function vaultOutline(m: MindMap): string {
   };
   walk(root.id, 0);
   return lines.join("\n");
+}
+
+// ---------------------------------------------------------------- Notizbuch-Funktionen (wie Obsidian, ohne Obsidian)
+
+/** Ändert einen Knoten; eine geänderte Notiz wandert in den Verlauf (höchstens 5 frühere Fassungen). */
+export function editNode(m: MindMap, id: string, patch: Partial<Omit<MindNode, "id">>, now = new Date().toISOString()): MindMap {
+  return {
+    id: m.id,
+    nodes: m.nodes.map((n) => {
+      if (n.id !== id) return n;
+      const next: MindNode = { ...n, ...patch, updated: now };
+      if ("note" in patch && (patch.note ?? "") !== (n.note ?? "") && n.note) {
+        next.history = [{ at: n.updated ?? n.created ?? now, note: n.note.slice(0, 20000) }, ...(n.history ?? [])].slice(0, 5);
+      }
+      return next;
+    }),
+  };
+}
+
+export const NOTE_TEMPLATES: { id: string; name: string; body: (title: string, date: string) => string }[] = [
+  { id: "leer", name: "Leer", body: () => "" },
+  { id: "idee", name: "Idee", body: () => "## Worum geht es?\n\n## Warum lohnt es sich?\n\n## Nächster Schritt\n- [ ] \n" },
+  { id: "projekt", name: "Projekt", body: (_t, d) => `## Ziel\n\n## Aufgaben\n- [ ] \n\n## Termine\n- ${d}: Start\n\n## Kosten\n\n## Verknüpft\n- [[ ]]\n` },
+  { id: "besprechung", name: "Besprechung", body: (_t, d) => `Datum: ${d}\nDabei: \n\n## Themen\n- \n\n## Beschlüsse\n- \n\n## Aufgaben\n- [ ] \n` },
+  { id: "lernen", name: "Lernen / Schule", body: () => "Fach: \n\n## Das Wichtigste\n- \n\n## Fragen\n- \n\n## Bis wann?\n" },
+];
+
+/** Neue Notiz (Titel + optional Ast + Vorlage). Gibt neue Map und ID zurück. */
+export function newNote(m: MindMap, title: string, opts: { parent?: string; template?: string; now?: string } = {}): { map: MindMap; id: string } {
+  const now = opts.now ?? new Date().toISOString();
+  const t = title.trim() || "Neue Notiz";
+  const existing = m.nodes.find((n) => normalize(n.label) === normalize(t) && (!opts.parent || n.parent === opts.parent));
+  if (existing) return { map: m, id: existing.id };
+  const parent = opts.parent && m.nodes.some((n) => n.id === opts.parent) ? opts.parent : undefined;
+  const r = addIdeas(m, [{ text: t }], now);
+  let map = r.map;
+  let id = r.placements[r.placements.length - 1]?.nodeId ?? rootOf(map).id;
+  if (parent) map = moveNode(map, id, parent);
+  const tpl = NOTE_TEMPLATES.find((x) => x.id === opts.template);
+  if (tpl) map = updateNode(map, id, { note: tpl.body(t, now.slice(0, 10)) || undefined });
+  if (!map.nodes.some((n) => n.id === id)) id = rootOf(map).id;
+  return { map, id };
+}
+
+export const DAILY_BRANCH = "Tagesnotizen";
+export const dailyTitle = (d: Date) => `Tagesnotiz ${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })}`;
+
+/** Tagesnotiz von heute öffnen oder anlegen (Ast „Tagesnotizen“). */
+export function dailyNote(m: MindMap, date = new Date()): { map: MindMap; id: string } {
+  const root = rootOf(m);
+  const title = dailyTitle(date);
+  const hit = m.nodes.find((n) => n.label === title);
+  if (hit) return { map: m, id: hit.id };
+  let map = m;
+  if (!map.nodes.some((n) => n.parent === root.id && n.label === DAILY_BRANCH)) map = addIdeas(map, [{ text: `${root.label} > ${DAILY_BRANCH}` }], date.toISOString()).map;
+  const r = addIdeas(map, [{ text: `${DAILY_BRANCH} > ${title}` }], date.toISOString());
+  map = r.map;
+  const id = map.nodes.find((n) => n.label === title)!.id;
+  map = updateNode(map, id, { note: "## Heute\n- \n\n## Ideen\n- \n\n## Erledigt\n- [ ] \n" });
+  return { map, id };
+}
+
+/** Notizen, die per [[Titel]] auf diesen Knoten verweisen (Rückverweise). */
+export function backlinks(m: MindMap, id: string): MindNode[] {
+  const target = m.nodes.find((n) => n.id === id);
+  if (!target) return [];
+  const t = normalize(target.label);
+  return m.nodes.filter((n) => n.id !== id && wikiLinks(n.note ?? "").some((l) => normalize(l) === t));
+}
+
+/** Suche über Titel, Notiz und Schlagwörter; Treffer im Titel zählen mehr. */
+export function searchVault(m: MindMap, q: string, limit = 30): MindNode[] {
+  const words = normalize(q).split(" ").filter(Boolean);
+  if (!words.length) return [];
+  const tagQ = q.trim().startsWith("#") ? q.trim().slice(1).toLowerCase() : null;
+  return m.nodes.map((n) => {
+    if (tagQ) return { n, s: (n.tags ?? []).some((t) => t.startsWith(tagQ)) ? 1 : 0 };
+    const title = normalize(n.label), body = normalize(`${n.note ?? ""} ${(n.tags ?? []).join(" ")}`);
+    let s = 0;
+    for (const w of words) {
+      if (title.startsWith(w)) s += 4; else if (title.includes(w)) s += 3; else if (body.includes(w)) s += 1; else return { n, s: 0 };
+    }
+    return { n, s: s + (n.pinned ? 0.5 : 0) };
+  }).filter((x) => x.s > 0).sort((a, b) => b.s - a.s || a.n.label.localeCompare(b.n.label, "de")).slice(0, limit).map((x) => x.n);
+}
+
+/** Alle Schlagwörter mit Anzahl (häufigste zuerst). */
+export function allTags(m: MindMap): { tag: string; count: number }[] {
+  const c = new Map<string, number>();
+  for (const n of m.nodes) for (const t of n.tags ?? []) c.set(t, (c.get(t) ?? 0) + 1);
+  return [...c.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "de"));
+}
+
+/** Sammlungen = Äste an der Mitte mit Anzahl aller Unterpunkte. */
+export function collections(m: MindMap): { node: MindNode; count: number }[] {
+  const root = rootOf(m);
+  return m.nodes.filter((n) => n.parent === root.id).map((node) => ({ node, count: descendants(m, node.id).size }))
+    .sort((a, b) => b.count - a.count || a.node.label.localeCompare(b.node.label, "de"));
+}
+
+/** Zuletzt geändert (Verlauf). */
+export function recent(m: MindMap, limit = 12): MindNode[] {
+  return m.nodes.filter((n) => n.parent !== null && (n.updated || n.created)).sort((a, b) => (b.updated ?? b.created ?? "").localeCompare(a.updated ?? a.created ?? "")).slice(0, limit);
+}
+
+// ---------------------------------------------------------------- Automatisch eintragen
+
+export interface SourceProject { id: string; name: string; }
+export interface SourceHandoff { id: string; project: string; task: string; done?: string | null; next?: string | null; status: string; from_agent?: string; created_at?: string; }
+export interface SourceMindmap { docId: string; title: string; map: MindMap; }
+
+const statusFromHandoff = (s: string): IdeaStatus => (s === "erledigt" ? "erledigt" : s === "übernommen" ? "in Arbeit" : "neu");
+
+/**
+ * Trägt Nexus-Projekte, Übergaben zwischen KIs und Mindmaps aus anderen Zeichnungen in den Vault ein.
+ * Jeder übernommene Knoten merkt sich seine Herkunft (source), so wird nichts doppelt angelegt;
+ * bei Übergaben wird der Status nachgezogen. Von Hand geänderte Titel/Notizen bleiben.
+ */
+export function importSources(m: MindMap, src: { projects?: SourceProject[]; handoffs?: SourceHandoff[]; mindmaps?: SourceMindmap[] }, now = new Date().toISOString()): { map: MindMap; added: number; updated: number } {
+  const map: MindMap = { id: m.id, nodes: m.nodes.map((n) => ({ ...n })) };
+  const root = rootOf(map);
+  let added = 0, updated = 0, k = 0;
+  const bySource = new Map(map.nodes.filter((n) => n.source).map((n) => [n.source!, n]));
+  const branch = (label: string, parent = root.id) => {
+    let b = map.nodes.find((n) => n.parent === parent && normalize(n.label) === normalize(label));
+    if (!b) { b = { id: `s${Date.now().toString(36)}${(k++).toString(36)}`, label, parent, created: now }; map.nodes.push(b); }
+    return b.id;
+  };
+  const put = (source: string, label: string, parent: string, extra: Partial<MindNode> = {}) => {
+    const hit = bySource.get(source);
+    if (hit) return hit;
+    const n: MindNode = { id: `s${Date.now().toString(36)}${(k++).toString(36)}${Math.random().toString(36).slice(2, 5)}`, label: label.slice(0, 200), parent, created: now, status: "neu", source, ...extra };
+    map.nodes.push(n);
+    bySource.set(source, n);
+    added++;
+    return n;
+  };
+  if (src.projects?.length) {
+    const b = branch("Nexus-Projekte");
+    for (const p of src.projects) put(`projekt:${p.id}`, p.name, b);
+  }
+  if (src.handoffs?.length) {
+    const b = branch("Übergaben");
+    for (const h of src.handoffs) {
+      const note = [h.done ? `**Erledigt:** ${h.done}` : "", h.next ? `**Als Nächstes:** ${h.next}` : "", `Projekt: ${h.project}${h.from_agent ? ` · von ${h.from_agent}` : ""}`].filter(Boolean).join("\n\n");
+      const before = added;
+      const st = statusFromHandoff(h.status);
+      const n = put(`übergabe:${h.id}`, h.task.split("\n")[0], b, { note, status: st });
+      if (added === before && n.status !== st) { n.status = st; n.updated = now; updated++; }
+    }
+  }
+  for (const mm of src.mindmaps ?? []) {
+    if (mm.map.id === map.id) continue;
+    const mroot = rootOf(mm.map);
+    const top = put(`mindmap:${mm.docId}:${mroot.id}`, mroot.label, branch("Mindmaps"));
+    const walk = (id: string, parent: string) => {
+      for (const c of mm.map.nodes.filter((n) => n.parent === id)) {
+        const n = put(`mindmap:${mm.docId}:${c.id}`, c.label, parent, c.note ? { note: c.note } : {});
+        walk(c.id, n.id);
+      }
+    };
+    walk(mroot.id, top.id);
+  }
+  return { map, added, updated };
+}
+
+/** Alle Mindmaps (außer dem Vault) aus den Elementen einer Zeichnung. */
+export function mindmapsIn(elements: readonly RawElement[]): MindMap[] {
+  const ids = new Set<string>();
+  for (const e of elements as El[]) {
+    const id = e.customData?.[MINDMAP_META];
+    if (!e.isDeleted && typeof id === "string" && id !== VAULT_MAP_ID) ids.add(id);
+  }
+  return [...ids].map((id) => vaultFromElements(elements, id)).filter((x): x is MindMap => !!x && x.nodes.length > 1);
+}
+
+/** Link, mit dem jede App/KI eine Idee in den Vault legen kann (öffnet Drawing Studio). */
+export function addIdeaLink(base: string, idea: { text: string; note?: string; from?: string }): string {
+  const q = new URLSearchParams({ add: idea.text.slice(0, 300) });
+  if (idea.note) q.set("note", idea.note.slice(0, 2000));
+  if (idea.from) q.set("from", idea.from.slice(0, 40));
+  return `${base.replace(/#.*$/, "")}#/vault?${q.toString()}`;
+}
+
+export function parseAddLink(hash: string): IdeaInput | null {
+  const i = hash.indexOf("?");
+  if (!hash.startsWith("#/vault") || i < 0) return null;
+  const q = new URLSearchParams(hash.slice(i + 1));
+  const text = q.get("add")?.trim();
+  if (!text) return null;
+  return { text: text.slice(0, 300), note: q.get("note")?.slice(0, 2000) || undefined, source: q.get("from")?.slice(0, 40) || "Link" };
 }

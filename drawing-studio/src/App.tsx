@@ -17,7 +17,7 @@ function parse(hash: string): Route {
   const d = hash.match(/^#\/d\/([0-9a-f-]{36})$/);
   if (d) return { name: "doc", id: d[1] };
   if (hash === "#/schreibprobe") return { name: "handwriting" };
-  if (hash === "#/vault" || hash === "#/ideen") return { name: "vault" };
+  if (hash === "#/vault" || hash === "#/ideen" || hash.startsWith("#/vault?")) return { name: "vault" };
   const v = hash.match(/^#\/v\/([0-9a-f]{32})$/);
   if (v) return { name: "view", token: v[1] };
   return { name: "overview" };
