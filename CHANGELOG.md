@@ -15,6 +15,14 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 - **KI-Studio nutzt das KI-Netz:** Modelle „KI-Netz · …“ wählbar; ist die Cloud-KI am Limit, übernimmt automatisch das KI-Netz (größtes Modell zuerst).
 - **Übergabe zwischen KIs (Arbeitsprotokoll):** Ist Claude, Gemini oder ChatGPT am Limit, wird der Stand gespeichert (Aufgabe, erledigt, nächster Schritt, Dateien, Repo/Branch). Karte „Übergaben“ in der Übersicht mit „Weiter-Prompt kopieren“, „Im KI-Netz weitermachen“ (Creator-Suite-KI), „Fortschreiben“, „Erledigt“. Für Claude Code: `nexus_agent.py handoff put|list|take|done`. Migration `nx_ai_handoff.sql` (+ Tests), erledigte Übergaben werden nach 90 Tagen gelöscht.
 
+## Wenige Module statt langer Menüs (15.12.2026)
+
+- Seitenleiste (Admin) nur noch 7 Module: Start, Planen, KI, Online & Teilen, Geräte & Server, Schlüssel & Apps, Verwaltung. Unterseiten als Reiter oben (lib/hubs.js); alte Adressen bleiben gültig, Nexus merkt sich den zuletzt offenen Reiter.
+- Nutzerbereich ebenso gebündelt (Start, Planen, KI, Online & Teilen, Schlüssel & Apps, Hilfe) – neu für alle: Apps (App-Zentrale) und KI-Netz · Creator Suite.
+- API-Schlüssel: beliebig viele, auch mehrere pro Anbieter; Knopf „Einfügen“ fürs iPad. nx-api nutzt alle eigenen KI-Schlüssel und wechselt automatisch, wenn einer am Limit ist (Server-Code im Repo, Deploy separat).
+- Fehlermeldungen in verständlichem Deutsch, mit Knopf „Mit KI beheben“ (Hinweis unten und auf Fehlerseiten).
+- Smoke-Test prüft Admin- und Nutzer-Module mit gespieltem Server.
+
 ## KI-Netz · Creator Suite zusammengeführt (15.12.2026)
 
 - Ein Menüpunkt „KI-Netz · Creator Suite“ (`#/kinetz`, alt auch `#/creator`) statt getrennt „Creator Suite“ und „KI-Netz“. Die Creator Suite selbst bleibt, wie sie programmiert ist.
