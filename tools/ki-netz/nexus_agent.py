@@ -9,6 +9,12 @@ Schlüssel: Umgebungsvariable NEXUS_AGENT_KEY (nxg_…, in Nexus › KI-Netz ›
   python3 tools/ki-netz/nexus_agent.py note "Text" [--to claude-chat] [--ref "PR #12"]  # Nachricht an die andere Claude-Sitzung
   python3 tools/ki-netz/nexus_agent.py notes [--since 2026-12-13T12:00] [--for claude-code]  # Nachrichten lesen
   python3 tools/ki-netz/nexus_agent.py watch [--for claude-code]   # neue Nachrichten alle 30 s anzeigen (Strg+C beendet)
+Übergabe (gemeinsames Arbeitsprotokoll, wenn eine KI am Limit ist – jede andere KI macht dort weiter):
+  python3 tools/ki-netz/nexus_agent.py handoff put --project "Creator Suite" --task "…" --done "…" --next "…" \
+          [--files "a.ts,b.ts"] [--repo jrn1401/creator-suite] [--branch claude/x] [--reason "Claude-Limit"] [--id <id>]
+  python3 tools/ki-netz/nexus_agent.py handoff list [--status offen|übernommen|erledigt|alle]
+  python3 tools/ki-netz/nexus_agent.py handoff take <id>      # übernehmen und Weiter-Prompt ausgeben
+  python3 tools/ki-netz/nexus_agent.py handoff done <id> ["was zuletzt erledigt wurde"]
 Absender: Umgebungsvariable NEXUS_AGENT_FROM (Standard: claude-code).
 Der Schlüssel kann nichts löschen, keine Schlüssel erzeugen und keine Shell-Befehle ausführen.
 """
@@ -56,6 +62,61 @@ def show(notes):
         print(f"{n['at'][:19]} {n.get('from') or '?'}{to}{ref}: {n['message']}")
 
 
+HANDOFF_FIELDS = ("project", "task", "done", "next", "repo", "branch", "reason")
+
+
+def handoff_prompt(h):
+    """Weiter-Prompt für die nächste KI: genau dort weitermachen, wo die letzte aufgehört hat."""
+    lines = [f"Übernimm diese Aufgabe aus dem Nexus-Arbeitsprotokoll (Übergabe {h['id']}).",
+             f"Projekt: {h['project']}", f"Aufgabe: {h['task']}"]
+    if h.get("repo"):
+        lines.append(f"Repository: {h['repo']}" + (f", Branch {h['branch']}" if h.get("branch") else ""))
+    if h.get("done"):
+        lines.append(f"Bisher erledigt: {h['done']}")
+    if h.get("next"):
+        lines.append(f"Nächster Schritt: {h['next']}")
+    if h.get("files"):
+        lines.append("Betroffene Dateien: " + ", ".join(h["files"]))
+    lines.append("Lies zuerst den Stand im Repository, mach beim nächsten Schritt weiter und trag am Ende den neuen Stand "
+                 "als Übergabe ein (nexus_agent.py handoff put --id … oder handoff done …).")
+    return "\n".join(lines)
+
+
+def show_handoffs(items):
+    for h in items:
+        who = f" · {h['from_agent']}" + (f" → {h['taken_by']}" if h.get("taken_by") else "")
+        print(f"{h['id']}  [{h['status']}] {h['created_at'][:16]}{who}  {h['project']}: {h['task']}")
+        if h.get("next"):
+            print(f"    nächster Schritt: {h['next']}")
+
+
+def handoff(a):
+    sender = os.environ.get("NEXUS_AGENT_FROM", "claude-code")
+    cmd = a[0] if a else "list"
+    rest, o = opts(a[1:])
+    if cmd == "put":
+        p = {k: o[k] for k in HANDOFF_FIELDS if k in o}
+        if "files" in o:
+            p["files"] = [f.strip() for f in o["files"].split(",") if f.strip()]
+        if not o.get("id") and not (p.get("project") and p.get("task")):
+            sys.exit("handoff put braucht --project und --task (oder --id zum Fortschreiben).")
+        print("Übergabe gespeichert:", rpc("nx_ai_agent_handoff_save", p=p, p_id=o.get("id"), p_from=sender))
+    elif cmd == "list":
+        st = o.get("status", "offen")
+        show_handoffs(rpc("nx_ai_agent_handoffs", p_status=None if st == "alle" else st, p_limit=int(o.get("limit", 20))))
+    elif cmd == "take" and rest:
+        rpc("nx_ai_agent_handoff_save", p={"status": "übernommen"}, p_id=rest[0], p_from=sender)
+        h = next((x for x in rpc("nx_ai_agent_handoffs", p_status="übernommen", p_limit=100) if x["id"] == rest[0]), None)
+        print(handoff_prompt(h) if h else "Übernommen.")
+    elif cmd == "done" and rest:
+        p = {"status": "erledigt"}
+        if len(rest) > 1:
+            p["done"] = " ".join(rest[1:])
+        print("Erledigt:", rpc("nx_ai_agent_handoff_save", p=p, p_id=rest[0], p_from=sender))
+    else:
+        sys.exit(__doc__)
+
+
 def main(a):
     if not a or a[0] in ("-h", "--help"):
         print(__doc__); return
@@ -78,6 +139,8 @@ def main(a):
         nid = rpc("nx_ai_agent_note", p_message=" ".join(rest), p_from=os.environ.get("NEXUS_AGENT_FROM", "claude-code"),
                   p_to=o.get("to"), p_ref=o.get("ref"))
         print("Notiz gesendet:", nid)
+    elif a[0] == "handoff":
+        handoff(a[1:])
     elif a[0] in ("notes", "watch"):
         _, o = opts(a[1:])
         since = o.get("since")

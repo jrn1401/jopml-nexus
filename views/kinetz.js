@@ -5,6 +5,7 @@ import { CONFIG } from "../config.js";
 import { h, icon, fmtAgo, fmtDateTime, fmtNum, empty, stat, toast, toastErr, modal, confirmDialog, formModal, copyText } from "../lib/ui.js";
 
 const PAGE = "https://jrn1401.github.io/jopml-nexus/ki.html";
+const TIER = { basis: "Basis", freund: "Freund", abo: "Abo" };
 const KIND_LABEL = { chat: "Chat", generate: "Text", embed: "Embeddings", archive: "Tresor (Oracle)" };
 const JOB = { queued: ["Wartet", "b-idle"], running: ["Läuft", "b-pri"], done: ["Fertig", "b-ok"], failed: ["Fehler", "b-bad"], cancelled: ["Abgebrochen", "b-idle"] };
 const card = (headKids, ...body) => h("div.card", h("div.card-head", ...headKids), h("div.card-body", ...body));
@@ -82,11 +83,12 @@ export function members(list) {
   const act = (fn) => fn.then(() => { toast("Gespeichert"); reload(); }, toastErr);
   return card([h("h3", icon("users"), "Mitglieder")],
     list.length ? h("div.table-wrap", h("table.table", h("thead", h("tr", h("th", "Konto"), h("th", "Seit"), h("th", "Heute"), h("th", "Status"), h("th", ""))),
-      h("tbody", list.map((m) => h("tr", h("td", m.email), h("td", fmtAgo(m.joined_at)), h("td", `${m.used_today} / ${m.daily_limit}`),
+      h("tbody", list.map((m) => h("tr", h("td", m.email, h("div.faint", `${TIER[m.tier] || "Freund"}${m.workers ? ` · ${m.workers} PC` : ""}`)), h("td", fmtAgo(m.joined_at)), h("td", `${m.used_today} / ${m.daily_limit}`),
         h("td", m.blocked ? h("span.badge.b-bad", "Gesperrt") : h("span.badge.b-ok", "Aktiv")),
         h("td", h("div.row", { style: { gap: "4px", justifyContent: "flex-end" } },
           h("button.btn.ghost.sm", { onclick: () => formModal("Tageslimit", [{ name: "n", label: "Anfragen pro Tag", type: "number", value: m.daily_limit, min: 0 }],
             (v) => rpc("nx_ai_admin_member_set", { p_user: m.user_id, p_blocked: null, p_daily_limit: Number(v.n) }).then(reload)) }, "Limit"),
+          m.tier ? h("button.btn.ghost.sm", { title: "Basis ↔ Freund", onclick: () => act(rpc("nx_ai_admin_member_tier", { p_user: m.user_id, p_tier: m.tier === "basis" ? "freund" : "basis" })) }, m.tier === "basis" ? "Zu Freund" : "Zu Basis") : null,
           h("button.btn.ghost.sm", { onclick: () => act(rpc("nx_ai_admin_member_set", { p_user: m.user_id, p_blocked: !m.blocked, p_daily_limit: null })) }, m.blocked ? "Entsperren" : "Sperren"),
           h("button.btn.ghost.sm", { onclick: async () => { if (await confirmDialog("Mitglied entfernen?", `${m.email} braucht danach einen neuen Schlüssel.`, { ok: "Entfernen" })) act(rpc("nx_ai_admin_member_remove", { p_user: m.user_id })); } }, icon("trash")))))))))
       : empty("users", "Noch niemand freigeschaltet", "Mitglieder erscheinen hier, sobald sie einen Schlüssel eingelöst haben."));
@@ -110,7 +112,7 @@ export function workers(list) {
   }, { submit: "Token erzeugen" });
   return card([h("h3", icon("cpu"), "Rechenknoten"), h("button.btn.primary.sm", { onclick: create }, icon("plus"), "Rechner hinzufügen")],
     list.length ? h("div.table-wrap", h("table.table", h("thead", h("tr", h("th", "Rechner"), h("th", "Status"), h("th", "Modelle"), h("th", "Kann"), h("th", ""))),
-      h("tbody", list.map((w) => h("tr", h("td", h("strong", w.name), h("div.faint", `${w.role === "oracle" ? "Oracle" : "PC"} · ${w.prefix}…`)),
+      h("tbody", list.map((w) => h("tr", h("td", h("strong", w.name), h("div.faint", `${w.role === "oracle" ? "Oracle" : "PC"} · ${w.prefix}…${w.trusted === false ? ` · Community (${w.owner || "?"})` : ""}`)),
         h("td", w.online ? h("span.badge.b-ok", w.running ? `Online · ${w.running} läuft` : "Online") : h("span.badge.b-idle", w.last_seen ? `Offline · ${fmtAgo(w.last_seen)}` : "Noch nie verbunden")),
         h("td", (w.models || []).join(", ") || "–"), h("td", (w.kinds || []).map((k) => KIND_LABEL[k] || k).join(", ")),
         h("td", h("button.btn.ghost.sm", { onclick: async () => {
