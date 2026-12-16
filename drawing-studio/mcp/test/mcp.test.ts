@@ -8,6 +8,10 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "../src/server.ts";
 import { FolderSource, TokenSource, type Source } from "../src/sources.ts";
+import { mindMapFromOutline, mindMapToDiagram } from "../../src/core/mindmap.ts";
+import { toSkeleton } from "../../src/core/structured.ts";
+import { ideasFromInbox, VAULT_MAP_ID } from "../../src/core/vault.ts";
+import { parseNativeOrExcalidraw } from "../../src/core/doc.ts";
 
 const rect = (id: string, x: number, label?: string) => [
   { id, type: "rectangle", x, y: 0, width: 160, height: 80, version: 1, versionNonce: 1, isDeleted: false, groupIds: [], boundElements: label ? [{ id: `${id}-t`, type: "text" }] : [] },
@@ -35,7 +39,7 @@ test("Ordner: auflisten, lesen, analysieren, exportieren", async () => {
   await writeFile(join(dir, "notizen.txt"), "nicht anzeigen");
   const c = await connect([new FolderSource(dir, false)], false);
   const tools = (await c.listTools()).tools.map((t) => t.name).sort();
-  assert.deepEqual(tools, ["analyze_drawing", "export_drawing", "list_drawings", "read_drawing"]);
+  assert.deepEqual(tools, ["analyze_drawing", "export_drawing", "list_drawings", "read_drawing", "read_vault"]);
 
   const list = JSON.parse(textOf(await c.callTool({ name: "list_drawings", arguments: {} })));
   assert.equal(list.length, 1);
@@ -121,4 +125,25 @@ test("Nexus-Schlüssel: Format geprüft, nur lesen ohne Schreibrecht, Aufruf üb
   assert.ok(!calls.some((x) => x.action === "create"), "ohne Schreibrecht darf nichts gesendet werden");
   const bad = await c.callTool({ name: "read_drawing", arguments: { id: "'; drop table" } });
   assert.equal((bad as { isError?: boolean }).isError, true);
+});
+
+test("Ideen-Vault: lesen und Ideen über den Eingang ablegen", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "nds-"));
+  const map = mindMapFromOutline("Meine Ideen\n- Nexus\n  - KI-Netz", VAULT_MAP_ID);
+  const vault = { type: "nexus-drawing", version: 1, document: { id: "v1", title: "Ideen-Vault" },
+    content: { type: "nexus-drawing", version: 1, appState: {}, files: {}, elements: [], skeleton: toSkeleton(mindMapToDiagram(map)), meta: { layers: [{ id: "default", name: "Ebene 1", visible: true, locked: false }] } } };
+  await writeFile(join(dir, "Ideen-Vault.nexusdraw"), JSON.stringify(vault));
+  const c = await connect([new FolderSource(dir, true)], true);
+  const outline = textOf(await c.callTool({ name: "read_vault", arguments: {} }));
+  assert.match(outline, /# Meine Ideen/);
+  assert.match(outline, / {2}- KI-Netz/);
+  const r = JSON.parse(textOf(await c.callTool({ name: "add_ideas", arguments: { from: "chatgpt", ideas: [{ text: "Nexus > Apple-Login", note: "später" }, { text: "Tokens teilen" }] } })));
+  assert.equal(r.ideas, 2);
+  const inboxFile = (await readdir(dir)).find((f) => f.startsWith("Ideen-Eingang"))!;
+  const inbox = parseNativeOrExcalidraw(JSON.parse(await readFile(join(dir, inboxFile), "utf8")));
+  assert.match(inbox.title ?? "", /^Ideen-Eingang /);
+  const ideas = ideasFromInbox(inbox.content);
+  assert.deepEqual(ideas.map((i) => i.text), ["Nexus > Apple-Login", "Tokens teilen"]);
+  assert.equal(ideas[0].note, "später");
+  assert.equal(ideas[0].source, "chatgpt");
 });

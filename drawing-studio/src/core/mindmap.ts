@@ -13,7 +13,12 @@
 import { layoutGraph } from "./layout.ts";
 import type { DiagramConnection, DiagramElement, NexusDiagram } from "./structured.ts";
 
-export interface MindNode { id: string; label: string; parent: string | null; stroke?: string; fill?: string; }
+export type IdeaStatus = "neu" | "geprüft" | "in Arbeit" | "erledigt";
+export interface MindNode {
+  id: string; label: string; parent: string | null; stroke?: string; fill?: string;
+  /** Ideen-Vault: Notiz (Markdown), Schlagwörter, Status, angelegt am (ISO), Herkunft */
+  note?: string; tags?: string[]; status?: IdeaStatus; created?: string; source?: string;
+}
 export interface MindMap { id: string; nodes: MindNode[]; }
 export interface Placement { label: string; nodeId: string | null; parentLabel: string; reason: string; skipped?: boolean; }
 
@@ -178,6 +183,11 @@ export function addEntries(m: MindMap, text: string, nodeId = newNodeId): { map:
     } else if (indentParent) {
       parent = indentParent;
       reason = `unter „${labelOf(parent)}“ (eingerückt)`;
+    } else if (sameLabel(e.label, root.label)) {
+      // die Mitte selbst (z. B. erste Zeile einer Gliederung) – nicht als Begriff einordnen
+      placements.push({ label: e.label, nodeId: root.id, parentLabel: root.label, reason: "ist die Mitte", skipped: true });
+      stack.push({ indent: e.indent, id: root.id });
+      continue;
     } else {
       const c = classify(map, e.label);
       parent = c.parent;
@@ -217,6 +227,29 @@ export function mindMapFromOutline(text: string, id?: string, nodeId = newNodeId
 }
 
 // ---------------------------------------------------------------- Zeichnen
+
+/** Zusatzdaten eines Knotens (Ideen-Vault) für customData – nur gesetzte Felder. */
+export function noteMeta(n: MindNode): Record<string, unknown> {
+  const o: Record<string, unknown> = {};
+  if (n.note) o.mindNote = n.note;
+  if (n.tags?.length) o.mindTags = n.tags;
+  if (n.status) o.mindStatus = n.status;
+  if (n.created) o.mindCreated = n.created;
+  if (n.source) o.mindSource = n.source;
+  return o;
+}
+
+/** Gegenstück zu noteMeta: liest die Zusatzdaten aus customData. */
+export function noteFromMeta(cd: Record<string, unknown> | undefined): Pick<MindNode, "note" | "tags" | "status" | "created" | "source"> {
+  const o: Pick<MindNode, "note" | "tags" | "status" | "created" | "source"> = {};
+  if (!cd) return o;
+  if (typeof cd.mindNote === "string" && cd.mindNote) o.note = cd.mindNote;
+  if (Array.isArray(cd.mindTags)) o.tags = cd.mindTags.filter((t): t is string => typeof t === "string");
+  if (typeof cd.mindStatus === "string" && ["neu", "geprüft", "in Arbeit", "erledigt"].includes(cd.mindStatus)) o.status = cd.mindStatus as IdeaStatus;
+  if (typeof cd.mindCreated === "string") o.created = cd.mindCreated;
+  if (typeof cd.mindSource === "string") o.source = cd.mindSource;
+  return o;
+}
 
 function wrap(label: string, max = 24): string[] {
   const words = label.split(/\s+/);
@@ -280,7 +313,7 @@ export function mindMapToDiagram(m: MindMap, origin = { x: 0, y: 0 }, idFor = (n
     return {
       id: idFor(n.id), type: isRoot ? "ellipse" : "rounded-rectangle", label: s.text, x: Math.round(p.x), y: Math.round(p.y), width: s.width, height: s.height,
       style: { stroke, fill, strokeWidth: isRoot ? 3 : 2, fontSize: s.fontSize, color: isRoot ? "#1e1e1e" : undefined },
-      meta: { [MINDMAP_META]: m.id, mindNode: n.id, mindParent: parentOf(n), mindLabel: n.label },
+      meta: { [MINDMAP_META]: m.id, mindNode: n.id, mindParent: parentOf(n), mindLabel: n.label, ...noteMeta(n) },
     };
   });
   const connections: DiagramConnection[] = edges.map((e) => ({
