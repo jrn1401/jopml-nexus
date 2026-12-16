@@ -1,6 +1,7 @@
 // Eigener Bereich für jeden angemeldeten Nutzer: verknüpfte Projekte (Websites, Repos, Events, KI …),
 // Verbinden-Assistent, KI-Assistent über die eigenen Daten, Geteiltes, Design und Datenschutz.
 // Alles läuft über RLS (owner_id = auth.uid()) bzw. die Edge Function nx-api – keine fremden Daten sichtbar.
+import { securityCard } from "../lib/kontosec.js";
 import { dailyBriefing } from "../lib/aiassist.js";
 import { launcherButton, appButton } from "../lib/topextras.js";
 import { sb, q, rpc, nx, local } from "../lib/api.js";
@@ -103,6 +104,7 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (hash === "#/netz") { const m = await import("./netz.js"); node = await m.default({ admin: false }); }
       else if (/^#\/apps(\/[0-9a-f-]{36})?$/.test(hash) && allowed("#/apps")) { const m = await import("./apps.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
       else if (/^#\/(kinetz|creator)(\/\w+)?$/.test(hash) && allowed("#/kinetz")) { const m = await import("./creator.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
       else if (/^#\/ki-link(\/\w+)?$/.test(hash) && allowed("#/ki-link")) { const m = await import("./kilink.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
@@ -298,6 +300,7 @@ export async function renderWorkspace(root, who) {
         h("section.card", h("div.card-head", h("h3", "Handy & Benachrichtigungen")), h("div.card-body.stack",
           h("p", { style: { margin: 0, fontSize: "13.5px" } }, "Mit der Handy-App bekommst du Benachrichtigungen (fällige Aufgaben, Website-Ausfälle) und siehst das Wichtigste auf einen Blick. Dort kannst du auch Leute ohne Konto einladen."),
           h("div.row.wrap", appButton(), h("a.btn", { href: "m.html" }, "Handy-App öffnen")))),
+        guest ? null : securityCard(),
         h("section.card", h("div.card-head", h("h3", "Konto & Daten")), h("div.card-body", h("div.list",
           h("div.list-item", h("div.li-main", h("div.li-title", "KI-Wissen"), h("div.li-sub", "Was die KI gelernt hat – ansehen, ergänzen, vergessen")), h("button.btn.sm", { onclick: () => memoryDialog() }, icon("sparkles"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Meine Daten exportieren"), h("div.li-sub", "Projekte und Verbindungen als JSON (ohne Schlüssel)")), h("button.btn.sm", { onclick: exportData }, icon("download"), "Export")),
