@@ -8,6 +8,7 @@ import { liveStatus } from "./apps.js";
 import { loadOverview, kinetzStats, missingNote, myApps, invites, members, workers, recent, agentKeys } from "./kinetz.js";
 import { loadMine, mineCard, joinCard, trackerCard } from "./kinetz-mine.js";
 import { loadHandoffs, handoffCard } from "./kinetz-handoff.js";
+import { loadKeyLink, keyShareCard } from "./kinetz-keys.js";
 
 const TABS = [["uebersicht", "Übersicht"], ["studio", "Creator Suite"], ["login", "Anmeldung"]];
 const STUDIO = "studio/";
@@ -25,7 +26,7 @@ function head() {
   return h("div.page-head", h("div", h("h1", "KI-Netz · Creator Suite"),
     h("p", "Die Creator Suite läuft über das KI-Netz: Supabase verteilt die Aufgaben, deine PCs und der Oracle-Server rechnen, Oracle archiviert verschlüsselt. Kein offener Port, kein VPN für KI-Anfragen.")),
     h("div.row", { style: { gap: "6px", flexWrap: "wrap" } },
-      h("a.btn", { href: "ki.html", target: "_blank", rel: "noopener" }, icon("sparkles"), "KI-Chat"),
+      h("a.btn", { href: STUDIO }, icon("sparkles"), "KI-Chat"),
       h("a.btn.primary", { href: STUDIO }, icon("film"), "Creator Suite öffnen")));
 }
 
@@ -38,9 +39,9 @@ async function creatorApp() {
 
 // ---------------- Übersicht: mein Zugang + (Admin) das ganze Netz ----------------
 async function uebersicht() {
-  const [app, o, mine, apps, hand] = await Promise.all([creatorApp(), loadOverview(), loadMine().catch(() => null), myApps(), loadHandoffs().catch(() => null)]);
+  const [app, o, mine, apps, hand, keys] = await Promise.all([creatorApp(), loadOverview(), loadMine().catch(() => null), myApps(), loadHandoffs().catch(() => null), loadKeyLink().catch(() => null)]);
   if (o === "missing") return missingNote();
-  const parts = [engineCard(app), app ? trackerCard(app) : null, mine ? mineCard(mine) : null, hand ? handoffCard(hand) : null];
+  const parts = [engineCard(app), app ? trackerCard(app) : null, mine ? mineCard(mine) : null, hand ? handoffCard(hand) : null, keys ? keyShareCard(keys) : null];
   if (o) parts.push(kinetzStats(o), invites(o.invites), members(o.members), workers(o.workers), recent(o.recent));
   parts.push(agentKeys(apps), app ? await notes(app) : null);
   return h("div.stack", { style: { gap: "16px" } }, ...parts);

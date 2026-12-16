@@ -1,12 +1,13 @@
-// Creator Suite · KI – Website für KI-Anfragen über das KI-Netz (Supabase verteilt, PCs/Oracle rechnen, Oracle archiviert).
-// Ablauf: Google-Anmeldung → Zugangsschlüssel einlösen (einmalig, danach ans Konto gebunden) → Fragen stellen.
-// Daten: nur über RPCs nx_ai_* und die eigene Zeile in nx_ai_jobs (RLS); Ergebnisse kommen live per Realtime.
+// Creator Suite · KI – Eingang ins KI-Netz: Google-Anmeldung → Zugangsschlüssel einlösen oder kostenlos beitreten.
+// Einen eigenen Chat gibt es hier nicht mehr: Der eine KI-Chat für alles ist die Creator Suite (studio/). Einladungslinks
+// ki.html#k=… bleiben gültig. Daten nur über RPCs nx_ai_*.
 import { sb, rpc } from "./lib/api.js";
-import { h, icon, clear, toast, toastErr, fmtAgo, md, errMsg, copyText } from "./lib/ui.js";
+import { h, icon, clear, toast, toastErr, errMsg } from "./lib/ui.js";
 
 const root = document.getElementById("root");
 const KEY_RE = /^nxz_[0-9a-f]{48}$/;
-const STATUS = { queued: ["Wartet auf einen Rechner", "b-idle"], running: ["Wird berechnet", "b-pri"], done: ["Fertig", "b-ok"], failed: ["Fehler", "b-bad"], cancelled: ["Abgebrochen", "b-idle"] };
+const STUDIO = "studio/";
+const TIER = { basis: "Basis", freund: "Freund", abo: "Abo" };
 
 // Schlüssel aus dem Link (#k=…) übernehmen und sofort aus der Adresszeile entfernen
 let pendingKey = "";
@@ -15,8 +16,6 @@ try {
   if (m) { pendingKey = m[1]; sessionStorage.setItem("ki:key", m[1]); history.replaceState(null, "", location.pathname); }
   else pendingKey = sessionStorage.getItem("ki:key") || "";
 } catch { /* privat */ }
-
-const state = { model: localStorage.getItem("ki:model") || "", messages: [], channel: null };
 
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
@@ -75,92 +74,17 @@ function renderRedeem() {
       h("div.row", join)));
 }
 
-async function renderApp(me) {
-  let models = [];
-  try { models = await rpc("nx_ai_models"); } catch { /* leer */ }
-  if (models.length && !models.some((m) => m.model === state.model)) state.model = models[0].model;
-  const onPick = () => { state.model = sel.value.trim(); localStorage.setItem("ki:model", state.model); };
-  // Online-Modelle als Auswahl; ist kein Rechner online, darf ein Modellname eingetippt werden (Anfrage wartet dann)
-  const sel = models.length
-    ? h("select.input", { "aria-label": "Modell", style: { maxWidth: "280px" }, onchange: onPick },
-        models.map((m) => h("option", { value: m.model, selected: m.model === state.model }, `${m.model} · ${m.nodes} Rechner${m.always_on ? " · rund um die Uhr" : ""}`)))
-    : h("input.input", { value: state.model, placeholder: "Modell, z. B. qwen3.5:4b", "aria-label": "Modell", style: { maxWidth: "240px" }, onchange: onPick });
-  const online = models.length ? h("span.badge.b-ok", `${models.length} Modell(e) online`) : h("span.badge.b-warn", "Gerade kein Rechner online – Anfragen warten bis zu 24 h");
-  const chat = h("div.ki-chat");
-  const ta = h("textarea.input", { placeholder: "Frag etwas …", rows: 2, "aria-label": "Nachricht", onkeydown: (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } } });
-  const sendBtn = h("button.btn.primary", { onclick: () => send(), "aria-label": "Senden" }, icon("send"), "Senden");
-  const hist = h("div.ki-hist");
-  const used = h("span.faint", `Heute ${me.used_today} / ${me.daily_limit}`);
-  shell(h("div.row", { style: { gap: "8px", flexWrap: "wrap", alignItems: "center" } }, sel, online, used,
-      h("button.btn.ghost.sm", { onclick: () => { state.messages = []; chat.replaceChildren(); } }, "Neues Gespräch")),
-    chat, h("div.ki-input", ta, sendBtn),
-    h("details", h("summary", "Verlauf (auch archivierte Anfragen aus dem Tresor)"), hist));
-  for (const m of state.messages) chat.append(bubble(m.role, m.content));
-  loadHistory(hist);
-
-  async function send() {
-    const text = ta.value.trim();
-    if (!text) return;
-    if (!state.model) return toast("Bitte ein Modell wählen", "err");
-    state.messages.push({ role: "user", content: text });
-    chat.append(bubble("user", text));
-    ta.value = ""; sendBtn.disabled = true;
-    const out = bubble("assistant", ""); chat.append(out);
-    const meta = h("div.bubble-meta", h("span.badge.b-idle", "Wartet auf einen Rechner"));
-    out.append(meta);
-    try {
-      const id = await rpc("nx_ai_submit", { p_kind: "chat", p_model: state.model, p_input: { messages: state.messages.slice(-40) } });
-      const cancel = h("button.btn.ghost.sm", { onclick: () => rpc("nx_ai_cancel", { p_job: id }).catch(toastErr) }, "Abbrechen");
-      meta.append(cancel);
-      const job = await follow(id, (j) => {
-        if (j.partial) setText(out, j.partial);
-        meta.firstChild.replaceWith(badge(j.status));
-      });
-      cancel.remove();
-      if (j_ok(job)) { setText(out, job.result.text || ""); state.messages.push({ role: "assistant", content: job.result.text || "" });
-        meta.append(h("button.btn.ghost.sm", { onclick: () => copyText(job.result.text || "") }, "Kopieren")); }
-      else { setText(out, job.error || STATUS[job.status]?.[0] || "Fehler"); state.messages.pop(); }
-    } catch (e) { setText(out, errMsg(e)); state.messages.pop(); }
-    finally { sendBtn.disabled = false; ta.focus(); }
-  }
-}
-const j_ok = (j) => j.status === "done" && j.result;
-const badge = (s) => { const [t, c] = STATUS[s] || [s, "b-idle"]; return h("span.badge", { class: c }, t); };
-function bubble(role, text) { const b = h("div.bubble", { class: role === "user" ? "me" : "ai" }); setText(b, text); return b; }
-function setText(b, text) { const meta = b.querySelector(".bubble-meta"); b.replaceChildren(b.classList.contains("me") ? document.createTextNode(text) : md(text)); if (meta) b.append(meta); }
-
-// Aufgabe verfolgen: Realtime (nur eigene Zeilen dank RLS), zusätzlich Abfrage alle 4 s als Rückfall
-function follow(id, onUpdate) {
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (j) => { if (done) return; if (["done", "failed", "cancelled"].includes(j.status)) { done = true; clearInterval(t); sb.removeChannel(ch); resolve(j); } };
-    const ch = sb.channel(`ki-${id}`).on("postgres_changes", { event: "UPDATE", schema: "public", table: "nx_ai_jobs", filter: `id=eq.${id}` },
-      (p) => { onUpdate(p.new); finish(p.new); }).subscribe();
-    const poll = async () => {
-      const { data } = await sb.from("nx_ai_jobs").select("id,status,partial,result,error").eq("id", id).maybeSingle();
-      if (data) { onUpdate(data); finish(data); }
-    };
-    const t = setInterval(poll, 4000); poll();
-  });
-}
-
-async function loadHistory(box) {
-  const { data, error } = await sb.from("nx_ai_jobs").select("id,kind,model,input,status,result,error,created_at,archived_at")
-    .neq("kind", "restore").order("created_at", { ascending: false }).limit(40);
-  if (error) return box.replaceChildren(h("div.banner.bad", error.message));
-  if (!data.length) return box.replaceChildren(h("p.faint", "Noch keine Anfragen."));
-  box.replaceChildren(...data.map((j) => {
-    const q = j.input?.messages?.at(-1)?.content || j.input?.prompt || (j.archived_at ? "(im Tresor)" : "–");
-    const view = h("div");
-    const show = (entry) => view.replaceChildren(h("div.bubble.me", entry.input?.messages?.at(-1)?.content || entry.input?.prompt || ""), h("div.bubble.ai", md(entry.result?.text || entry.error || "")));
-    const act = j.archived_at
-      ? h("button.btn.ghost.sm", { onclick: async (e) => { e.currentTarget.disabled = true;
-          try { const rid = await rpc("nx_ai_restore", { p_job: j.id }); view.replaceChildren(h("span.faint", "Wird aus dem Tresor geladen …"));
-            const r = await follow(rid, () => {}); if (j_ok(r)) show(r.result.entry); else view.replaceChildren(h("div.banner.bad", r.error || "Nicht verfügbar"));
-          } catch (er) { toastErr(er); } } }, "Aus Tresor laden")
-      : (j.result ? h("button.btn.ghost.sm", { onclick: () => show(j) }, "Ansehen") : null);
-    return h("div", h("div.ki-row", h("div.t", h("strong", j.model || j.kind), " · ", q), h("div.row", { style: { gap: "6px" } }, badge(j.status), h("span.faint", fmtAgo(j.created_at)), act)), view);
-  }));
+// Mitglied: weiter in den einen KI-Chat der Creator Suite (automatisch nach kurzer Zeit)
+function renderApp(me) {
+  const go = () => location.assign(STUDIO);
+  shell(h("div.card.stack", { style: { gap: "10px" } },
+    h("h3", { style: { margin: 0 } }, icon("sparkles"), "Der KI-Chat ist jetzt in der Creator Suite"),
+    h("p.muted", { style: { margin: 0 } }, "Ein Chat für alles: Video, Bilder, Musik, Programmieren und Fragen. Die KI erkennt selbst, was du willst, und startet das passende Werkzeug. Das KI-Netz, deine Schlüssel und dein Verlauf sind dort mit dabei."),
+    h("div.row", { style: { gap: "8px", flexWrap: "wrap", alignItems: "center" } },
+      h("span.badge.b-ok", `Stufe ${TIER[me.tier] || "Mitglied"}`),
+      me.daily_limit != null ? h("span.faint", `Heute ${me.used_today ?? 0} / ${me.daily_limit}`) : null),
+    h("div.row", h("button.btn.primary", { onclick: go }, icon("film"), "Zum KI-Chat in der Creator Suite"))));
+  setTimeout(go, 2500);
 }
 
 sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") start(); });
