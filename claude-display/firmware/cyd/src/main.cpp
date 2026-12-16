@@ -22,7 +22,7 @@
 #include "secrets.h"
 
 #ifndef NEXUS_STATUS_URL
-#define NEXUS_STATUS_URL "https://qeomooxbfpwvcprvmows.supabase.co/functions/v1/nx-apps/status?logs=10"
+#define NEXUS_STATUS_URL "https://qeomooxbfpwvcprvmows.supabase.co/functions/v1/nx-apps/status?logs=10&homelab=1"
 #endif
 #ifndef POLL_MS
 #define POLL_MS 10000
@@ -74,6 +74,10 @@ static const uint16_t C_BG = 0x0861, C_CARD = 0x10C3, C_LINE = 0x2124, C_TEXT = 
 const int MAX_PROCS = 10, MAX_NOTES = 10;
 struct Proc { String name, project, status, task, tool, todo, todoCurrent, waiting, model; int progress = -1, ctx = -1; float cost = 0; };
 struct Note { String time, level, text; };
+// Homelab-Seite: Rechner aus dem Homelab-Kit (GET /status?homelab=1), ohne Hostnamen
+const int MAX_NODES = 12;
+const char* HL = "#homelab";                         // Auswahl-Kennung der Homelab-Seite
+struct Node { String name, role, status, warn; int ram = -1, disk = -1, containers = -1; };
 struct Raw {
   bool ok = false; String error;
   String state, project, model, task, tool, waiting, todoCurrent;
@@ -82,6 +86,8 @@ struct Raw {
   float cost = 0;
   Proc procs[MAX_PROCS]; int nProcs = 0;
   Note notes[MAX_NOTES]; int nNotes = 0;
+  bool hasHomelab = false; int hlOnline = 0, hlTotal = 0;
+  Node nodes[MAX_NODES]; int nNodes = 0;
 } raw;
 String lastBody;
 
@@ -189,6 +195,16 @@ bool fetchStatus() {
     Note& n = r.notes[r.nNotes++];
     n.time = localHM(l["at"]); n.level = String((const char*)(l["level"] | "info")); n.text = S(l["message"]);
   }
+  if (doc["homelab"].is<JsonObjectConst>()) {
+    JsonObjectConst h = doc["homelab"];
+    r.hasHomelab = true; r.hlOnline = h["online"] | 0; r.hlTotal = h["total"] | 0;
+    for (JsonObjectConst x : h["nodes"].as<JsonArrayConst>()) {
+      if (r.nNodes >= MAX_NODES) break;
+      Node& n = r.nodes[r.nNodes++];
+      n.name = S(x["name"]); n.role = S(x["role"]); n.status = S(x["status"]); n.warn = S(x["warn"]);
+      n.ram = I(x["ram_used_pct"]); n.disk = I(x["disk_free_pct"]); n.containers = I(x["containers"]);
+    }
+  }
   raw = r;
   return true;
 }
@@ -201,20 +217,25 @@ int projectList(String* out, int max) {
     for (int k = 0; k < n; k++) if (out[k] == raw.procs[i].project) dup = true;
     if (!dup) out[n++] = raw.procs[i].project;
   }
+  if (raw.hasHomelab && n < max) out[n++] = HL;   // Homelab-Seite immer als letzte
   return n;
 }
+const int LIST_MAX = MAX_PROCS + 1;                // Projekte + Homelab-Seite
 void stepProject(int dir) {
-  String list[MAX_PROCS + 1]; list[0] = "";
-  int n = 1 + projectList(list + 1, MAX_PROCS);
+  String list[LIST_MAX + 2]; list[0] = "";
+  int n = 1 + projectList(list + 1, LIST_MAX);
   bool found = false;
   for (int k = 1; k < n; k++) if (list[k] == selected) found = true;
-  if (!found && selected.length() && n <= MAX_PROCS) list[n++] = selected;
+  if (!found && selected.length() && selected != HL) list[n++] = selected;
   int i = 0;
   for (int k = 0; k < n; k++) if (list[k] == selected) i = k;
   selected = list[(i + dir + n) % n];
   prefs.putString("project", selected);
 }
 int rankOf(const String& s) { return s == "wartet" ? 0 : s == "arbeitet" ? 1 : s == "bereit" ? 2 : 3; }
+
+// Homelab-Seite gewählt und Daten vorhanden?
+bool homelabSelected() { return selected == HL && raw.hasHomelab; }
 
 // Ansicht für die aktuelle Auswahl
 struct View {
@@ -329,6 +350,69 @@ void drawButtons(int x, int y, int w, int h) {
   tft.setTextColor(screenOn ? C_MUTED : C_BG); tft.drawString("aus", cx, powerY + 3 * powerH / 4);
 }
 
+// Homelab-Seite: Status, Hinweise, Rechnerliste und Balken zeigen die Homelab-Knoten; Kontingent bleibt.
+uint16_t nodeColor(const String& s) { return s == "online" ? C_OK : s == "offline" || s == "fehler" ? C_BAD : C_WARN; }
+const char* roleLabel(const String& r) { return r == "server" ? "Server" : r == "ai-node" ? "KI-Knoten" : r == "pi" ? "Pi" : "PC"; }
+void drawHomelab(int xL, int xM, int xR, int colL, int colM, int colR, int G, int rowH, int lowY, int lowH, int topH, int cw, int H, int barH) {
+  int warn = 0;
+  for (int i = 0; i < raw.nNodes; i++) if (raw.nodes[i].status != "online") warn++;
+  // Status
+  card(xL, G, colL, rowH, "HOMELAB");
+  uint16_t sc = !raw.hlTotal ? C_FAINT : warn ? C_WARN : C_OK;
+  tft.fillCircle(xL + 10, G + 24, 4, sc);
+  tft.setTextFont(2); tft.setTextColor(C_TEXT, C_CARD); tft.setTextDatum(TL_DATUM);
+  tft.drawString(raw.hlTotal ? String(raw.hlOnline) + "/" + String(raw.hlTotal) + " online" : String("keine"), xL + 18, G + 16);
+  tft.setTextFont(1); tft.setTextColor(warn ? C_WARN : C_MUTED, C_CARD);
+  tft.drawString(fit(warn ? String(warn) + " brauchen Blick" : String("alles in Ordnung"), colL - 12, 1), xL + 6, G + 35);
+
+  // Hinweise = Warnungen der Knoten
+  card(xM, lowY, colM, lowH, "HINWEISE");
+  int y = lowY + 17, shown = 0;
+  for (int i = 0; i < raw.nNodes && y < lowY + lowH - 24; i++) {
+    const Node& n = raw.nodes[i];
+    if (!n.warn.length()) continue;
+    uint16_t lc = n.status == "offline" || n.status == "fehler" ? C_BAD : C_WARN;
+    tft.fillRect(xM + 4, y, 2, 26, lc);
+    tft.setTextFont(1); tft.setTextColor(C_FAINT, C_CARD); tft.setTextDatum(TL_DATUM); tft.drawString(roleLabel(n.role), xM + 9, y);
+    wrap(n.name + ": " + n.warn, xM + 9, y + 9, colM - 15, 1, C_TEXT, C_CARD, 2);
+    y += 32; shown++;
+  }
+  if (!shown) { tft.setTextDatum(MC_DATUM); tft.setTextColor(C_FAINT, C_CARD); tft.drawString("Alles in Ordnung", xM + colM / 2, lowY + lowH / 2); }
+
+  // Rechnerliste
+  card(xR, G, colR, topH, "RECHNER");
+  tft.setTextDatum(TR_DATUM); tft.setTextColor(C_FAINT, C_CARD);
+  if (raw.hlTotal) tft.drawString(String(raw.hlOnline) + "/" + String(raw.hlTotal), xR + colR - 6, G + 5);
+  y = G + 17;
+  for (int i = 0; i < raw.nNodes && y < G + topH - 30; i++) {
+    const Node& n = raw.nodes[i];
+    tft.fillRoundRect(xR + 4, y, colR - 8, 38, 4, C_ITEM);
+    tft.fillCircle(xR + 10, y + 6, 3, nodeColor(n.status));
+    tft.setTextFont(1); tft.setTextColor(C_TEXT, C_ITEM); tft.setTextDatum(TL_DATUM);
+    tft.drawString(fit(n.name, colR - 24, 1), xR + 17, y + 3);
+    tft.setTextColor(C_MUTED, C_ITEM);
+    String l1 = String(roleLabel(n.role));
+    if (n.containers >= 0) l1 += " - " + String(n.containers) + " Cont.";
+    tft.drawString(fit(l1, colR - 14, 1), xR + 7, y + 14);
+    String l2 = n.status == "offline" ? String("offline") : "";
+    if (n.ram >= 0) l2 += "RAM " + String(n.ram) + "%";
+    if (n.disk >= 0) l2 += (l2.length() ? " - " : "") + String("frei ") + String(n.disk) + "%";
+    tft.setTextColor(C_FAINT, C_ITEM); tft.drawString(fit(l2, colR - 14, 1), xR + 7, y + 24);
+    if (n.ram >= 0) meter(xR + 7, y + 34, colR - 14, 2, n.ram, n.ram > 92 ? C_BAD : C_ACC);
+    y += 42;
+  }
+  if (!raw.nNodes) wrap("Noch kein Rechner aus dem Homelab-Kit", xR + 6, G + topH / 2 - 8, colR - 12, 1, C_FAINT, C_CARD, 3);
+
+  // Balken: Anteil online
+  int by = H - barH - G, bwid = cw - G;
+  card(G, by, bwid, barH, nullptr);
+  int pct = raw.hlTotal ? raw.hlOnline * 100 / raw.hlTotal : 0;
+  tft.setTextFont(1); tft.setTextDatum(TL_DATUM); tft.setTextColor(C_MUTED, C_CARD);
+  tft.drawString(raw.hlTotal ? String(raw.hlOnline) + " von " + String(raw.hlTotal) + " Rechnern online" : String("Homelab-Kit noch nicht eingerichtet"), G + 7, by + 5);
+  if (raw.hlTotal) { tft.setTextFont(2); tft.setTextDatum(TR_DATUM); tft.setTextColor(warn ? C_WARN : C_OK, C_CARD); tft.drawString(String(pct) + " %", G + bwid - 7, by + 1); }
+  meter(G + 7, by + 18, bwid - 14, 10, pct, warn ? C_WARN : C_OK);
+}
+
 void drawAll() {
   const int W = tft.width(), H = tft.height(), G = 4;
   const int bw = 26;                                   // Knopfspalte
@@ -348,6 +432,7 @@ void drawAll() {
     tft.drawString(raw.error, cw / 2 + G / 2, H / 2 + 16);
     return;
   }
+  if (selected == HL && !raw.hasHomelab) selected = "";   // API ohne Homelab-Daten → zurück zu „Alle“
   View v = makeView();
 
   // Status
@@ -361,14 +446,14 @@ void drawAll() {
 
   // Ausgewähltes Projekt
   card(xM, G, colM, rowH, "PROJEKT");
-  String list[MAX_PROCS + 1]; list[0] = "";
-  int n = 1 + projectList(list + 1, MAX_PROCS), pos = 0;
+  String list[LIST_MAX + 1]; list[0] = "";
+  int n = 1 + projectList(list + 1, LIST_MAX), pos = 0;
   for (int k = 0; k < n; k++) if (list[k] == selected) pos = k;
   tft.setTextDatum(TR_DATUM); tft.setTextColor(C_FAINT, C_CARD); tft.drawString(String(pos + 1) + "/" + String(n), xM + colM - 6, G + 5);
   tft.setTextDatum(TL_DATUM); tft.setTextFont(2); tft.setTextColor(C_TEXT, C_CARD);
-  tft.drawString(fit(selected.length() ? selected : String("Alle Projekte"), colM - 12, 2), xM + 6, G + 16);
+  tft.drawString(fit(homelabSelected() ? String("Homelab") : selected.length() ? selected : String("Alle Projekte"), colM - 12, 2), xM + 6, G + 16);
   tft.setTextFont(1); tft.setTextColor(C_MUTED, C_CARD);
-  String meta = String(v.nProcs) + (v.nProcs == 1 ? " Sitzung" : " Sitz.");
+  String meta = homelabSelected() ? String(raw.hlOnline) + "/" + String(raw.hlTotal) + " online" : String(v.nProcs) + (v.nProcs == 1 ? " Sitzung" : " Sitz.");
   if (v.working) meta += " - " + String(v.working) + " arb.";
   if (v.waiting) meta += " - " + String(v.waiting) + " wartet";
   tft.drawString(fit(meta, colM - 12, 1), xM + 6, G + 35);
@@ -406,6 +491,8 @@ void drawAll() {
     tft.setTextDatum(TR_DATUM); tft.setTextColor(C_TEXT, C_CARD); tft.drawString(String(v.ctx) + " %", xL + colL - 6, y);
   }
   if (raw.q5 < 0 && raw.q7 < 0) wrap("Kommt mit der naechsten Antwort (Pro/Max)", xL + 6, y, colL - 12, 1, C_FAINT, C_CARD, 3);
+
+  if (homelabSelected()) { drawHomelab(xL, xM, xR, colL, colM, colR, G, rowH, lowY, lowH, topH, cw, H, barH); return; }
 
   // Hinweise
   card(xM, lowY, colM, lowH, "HINWEISE");
