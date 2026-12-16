@@ -50,8 +50,14 @@ jobs:
   nx-api-auto:
     # Automatische Modellwahl + Rechtsfrage-Erkennung im KI-Chat
     runs-on: ubuntu-latest
+  nexus-mcp:
+    # MCP-Server für Claude/Gemini (tools/nexus-mcp): Protokoll-Tests mit nachgebautem Nexus
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: tools/nexus-mcp } }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with: { node-version: 22 }
       - run: npx --yes deno@2 test supabase/functions/nx-api/autopick.test.ts
+      - run: npm ci
+      - run: npm test
