@@ -18,6 +18,8 @@ export interface MindNode {
   id: string; label: string; parent: string | null; stroke?: string; fill?: string;
   /** Ideen-Vault: Notiz (Markdown), Schlagwörter, Status, angelegt am (ISO), Herkunft */
   note?: string; tags?: string[]; status?: IdeaStatus; created?: string; source?: string;
+  /** angeheftet, zuletzt geändert (ISO), frühere Fassungen der Notiz (neueste zuerst) */
+  pinned?: boolean; updated?: string; history?: { at: string; note: string }[];
 }
 export interface MindMap { id: string; nodes: MindNode[]; }
 export interface Placement { label: string; nodeId: string | null; parentLabel: string; reason: string; skipped?: boolean; }
@@ -236,18 +238,24 @@ export function noteMeta(n: MindNode): Record<string, unknown> {
   if (n.status) o.mindStatus = n.status;
   if (n.created) o.mindCreated = n.created;
   if (n.source) o.mindSource = n.source;
+  if (n.pinned) o.mindPinned = true;
+  if (n.updated) o.mindUpdated = n.updated;
+  if (n.history?.length) o.mindHistory = n.history;
   return o;
 }
 
 /** Gegenstück zu noteMeta: liest die Zusatzdaten aus customData. */
-export function noteFromMeta(cd: Record<string, unknown> | undefined): Pick<MindNode, "note" | "tags" | "status" | "created" | "source"> {
-  const o: Pick<MindNode, "note" | "tags" | "status" | "created" | "source"> = {};
+export function noteFromMeta(cd: Record<string, unknown> | undefined): Pick<MindNode, "note" | "tags" | "status" | "created" | "source" | "pinned" | "updated" | "history"> {
+  const o: Pick<MindNode, "note" | "tags" | "status" | "created" | "source" | "pinned" | "updated" | "history"> = {};
   if (!cd) return o;
   if (typeof cd.mindNote === "string" && cd.mindNote) o.note = cd.mindNote;
   if (Array.isArray(cd.mindTags)) o.tags = cd.mindTags.filter((t): t is string => typeof t === "string");
   if (typeof cd.mindStatus === "string" && ["neu", "geprüft", "in Arbeit", "erledigt"].includes(cd.mindStatus)) o.status = cd.mindStatus as IdeaStatus;
   if (typeof cd.mindCreated === "string") o.created = cd.mindCreated;
   if (typeof cd.mindSource === "string") o.source = cd.mindSource;
+  if (cd.mindPinned === true) o.pinned = true;
+  if (typeof cd.mindUpdated === "string") o.updated = cd.mindUpdated;
+  if (Array.isArray(cd.mindHistory)) o.history = cd.mindHistory.filter((h): h is { at: string; note: string } => !!h && typeof h.at === "string" && typeof h.note === "string").slice(0, 5);
   return o;
 }
 

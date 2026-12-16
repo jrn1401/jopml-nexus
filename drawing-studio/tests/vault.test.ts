@@ -19,7 +19,7 @@ describe("Ideen-Vault: Ideen hinzufügen", () => {
       { text: "Nexus > Login mit Apple", note: "Nach Google als zweiter Weg", source: "claude" },
       { text: "Mathe lernen bis 20.12." },
     ], NOW);
-    expect(parentLabel(map, "KI-Netz für Freunde öffnen #community")).toBe("KI-Netz");
+    expect(parentLabel(map, "KI-Netz für Freunde öffnen")).toBe("KI-Netz");
     const apple = map.nodes.find((n) => n.label === "Login mit Apple")!;
     expect(parentLabel(map, "Login mit Apple")).toBe("Nexus");
     expect(apple).toMatchObject({ status: "neu", created: NOW, source: "claude", note: "Nach Google als zweiter Weg" });
@@ -169,5 +169,120 @@ describe("Ideen-Vault: Eingang von KIs", () => {
   it("Gliederung für KIs", () => {
     const { map } = addIdeas(base(), [{ text: "Nexus > App-Store", note: "später" }], NOW);
     expect(vaultOutline(map)).toContain("- App-Store — später");
+  });
+});
+
+import { addIdeaLink, allTags, backlinks, collections, dailyNote, dailyTitle, editNode, importSources, mindmapsIn, newNote, parseAddLink, recent, searchVault } from "../src/core/vault.ts";
+import { renderMarkdown, wikilinkQuery } from "../src/core/markdown.ts";
+
+describe("Vault ohne Obsidian: Notizbuch", () => {
+  it("editNode legt alte Notiz in den Verlauf (max. 5) und setzt updated", () => {
+    let m = addIdeas(base(), [{ text: "Nexus > Idee X", note: "v0" }], NOW).map;
+    const id = m.nodes.find((n) => n.label === "Idee X")!.id;
+    for (let i = 1; i <= 7; i++) m = editNode(m, id, { note: `v${i}` }, `2026-12-16T10:0${i}:00.000Z`);
+    const n = m.nodes.find((x) => x.id === id)!;
+    expect(n.note).toBe("v7");
+    expect(n.history!.map((h) => h.note)).toEqual(["v6", "v5", "v4", "v3", "v2"]);
+    expect(n.updated).toBe("2026-12-16T10:07:00.000Z");
+    expect(editNode(m, id, { pinned: true }).nodes.find((x) => x.id === id)!.history).toHaveLength(5);
+  });
+
+  it("Notizen mit Vorlage und Tagesnotiz (einmal pro Tag)", () => {
+    const r = newNote(base(), "Raveanation Planung", { template: "projekt", parent: base().nodes.find((n) => n.label === "Musik")!.id, now: NOW });
+    const n = r.map.nodes.find((x) => x.id === r.id)!;
+    expect(n.label).toBe("Raveanation Planung");
+    expect(n.note).toContain("## Aufgaben");
+    const d = new Date("2026-12-16T09:00:00Z");
+    const a = dailyNote(base(), d);
+    const b = dailyNote(a.map, d);
+    expect(b.id).toBe(a.id);
+    expect(a.map.nodes.find((x) => x.id === a.id)!.label).toBe(dailyTitle(d));
+    expect(parentLabel(a.map, dailyTitle(d))).toBe("Tagesnotizen");
+  });
+
+  it("Rückverweise, Suche, Schlagwörter, Sammlungen, Verlauf", () => {
+    const m = addIdeas(base(), [
+      { text: "Schule > Referat", note: "Quelle siehe [[KI-Netz]] #wichtig" },
+      { text: "Musik > Playlist #wichtig" },
+    ], NOW).map;
+    const ki = m.nodes.find((n) => n.label === "KI-Netz")!;
+    expect(backlinks(m, ki.id).map((n) => n.label)).toEqual(["Referat"]);
+    expect(searchVault(m, "ki")[0].label).toBe("KI-Netz");
+    expect(searchVault(m, "quelle").map((n) => n.label)).toEqual(["Referat"]);
+    expect(searchVault(m, "#wich").length).toBe(1);
+    expect(allTags(m)[0]).toEqual({ tag: "wichtig", count: 1 });
+    expect(collections(m).map((c) => c.node.label)).toContain("Schule");
+    expect(recent(m).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Vault ohne Obsidian: Markdown", () => {
+  it("rendert Überschriften, Listen, Aufgaben, Links, Wikilinks und Schlagwörter", () => {
+    const html = renderMarkdown("# Titel\n- a **fett**\n- [x] fertig\nText [[KI-Netz]] und [[Fehlt]] #tag https://example.org", { exists: (t) => t === "KI-Netz" });
+    expect(html).toContain("<h2>Titel</h2>");
+    expect(html).toContain("<strong>fett</strong>");
+    expect(html).toContain('class="md-task is-done"');
+    expect(html).toContain('data-wikilink="KI-Netz"');
+    expect(html).toContain('md-wikilink is-missing" data-wikilink="Fehlt"');
+    expect(html).toContain('data-tag="tag"');
+    expect(html).toContain('<a href="https://example.org"');
+  });
+
+  it("lässt kein HTML und keine javascript:-Links durch", () => {
+    const html = renderMarkdown('<img src=x onerror=alert(1)> [x](javascript:alert(1)) `<b>`\n```\n<script>\n```');
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("<script");
+    expect(html).not.toContain('href="javascript');
+    expect(html).toContain("&lt;img");
+  });
+
+  it("erkennt [[ für Vorschläge", () => {
+    expect(wikilinkQuery("Hallo [[KI-N")).toBe("KI-N");
+    expect(wikilinkQuery("Hallo [[KI]] x")).toBeNull();
+  });
+});
+
+describe("Vault ohne Obsidian: automatisch eintragen", () => {
+  it("übernimmt Nexus-Projekte, Übergaben und Mindmaps nur einmal und zieht den Status nach", () => {
+    const other = mindMapFromOutline("Sommerfest\n- Essen\n  - Grillen", "m-x");
+    const raw = skeletonToRaw(toSkeleton(mindMapToDiagram(other)) as never);
+    const mindmaps = mindmapsIn(raw).map((map) => ({ docId: "d1", title: "Fest", map }));
+    expect(mindmaps).toHaveLength(1);
+    const src = {
+      projects: [{ id: "p1", name: "Raveanation" }],
+      handoffs: [{ id: "h1", project: "Nexus", task: "Login bauen\nDetails", done: "Formular", next: "Tests", status: "offen", from_agent: "claude" }],
+      mindmaps,
+    };
+    const a = importSources(base(), src, NOW);
+    expect(a.added).toBe(1 + 1 + 3);
+    expect(parentLabel(a.map, "Raveanation")).toBe("Nexus-Projekte");
+    expect(parentLabel(a.map, "Grillen")).toBe("Essen");
+    expect(a.map.nodes.find((n) => n.label === "Login bauen")!.note).toContain("**Als Nächstes:** Tests");
+    const b = importSources(a.map, { ...src, handoffs: [{ ...src.handoffs[0], status: "erledigt" }] }, NOW);
+    expect(b.added).toBe(0);
+    expect(b.updated).toBe(1);
+    expect(b.map.nodes.find((n) => n.label === "Login bauen")!.status).toBe("erledigt");
+    // überlebt Speichern/Lesen (Herkunft bleibt → keine Doppelten)
+    const back = vaultFromElements(skeletonToRaw(toSkeleton(mindMapToDiagram(b.map)) as never))!;
+    expect(importSources(back, src, NOW).added).toBe(0);
+  });
+
+  it("Link zum Hinzufügen", () => {
+    const url = addIdeaLink("https://x.y/draw/#/", { text: "Neue Idee & mehr", note: "n", from: "nexus" });
+    expect(url).toMatch(/^https:\/\/x\.y\/draw\/#\/vault\?add=/);
+    expect(parseAddLink(url.slice(url.indexOf("#")))).toEqual({ text: "Neue Idee & mehr", note: "n", source: "nexus" });
+    expect(parseAddLink("#/vault")).toBeNull();
+  });
+});
+
+describe("Schlagwörter beim Eintippen", () => {
+  it("#tag wird Schlagwort und verschwindet aus dem Titel", async () => {
+    const { mindMapFromOutline } = await import("../src/core/mindmap.ts");
+    const { addIdeas: add } = await import("../src/core/vault.ts");
+    const m = mindMapFromOutline("Meine Ideen");
+    const r = add(m, [{ text: "Musik > Gitarre üben #übung #abends" }]);
+    const n = r.map.nodes.find((x) => x.label === "Gitarre üben");
+    expect(n?.tags).toEqual(["übung", "abends"]);
+    expect(r.map.nodes.some((x) => x.label.includes("#"))).toBe(false);
   });
 });

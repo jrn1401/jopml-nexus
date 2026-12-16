@@ -4,10 +4,12 @@ import { convertToExcalidrawElements } from "@excalidraw/excalidraw";
 import { emptyContent, type DrawingDoc } from "../core/doc.ts";
 import { MINDMAP_META, mindMapToDiagram, rootOf, type MindMap } from "../core/mindmap.ts";
 import { toSkeleton, type RawElement } from "../core/structured.ts";
-import { addIdeas, applyNotes, ideasFromInbox, INBOX_PREFIX, newVault, vaultFiles, vaultFromElements, VAULT_MAP_ID, VAULT_TITLE } from "../core/vault.ts";
+import { addIdeas, applyNotes, ideasFromInbox, importSources, mindmapsIn, INBOX_PREFIX, type SourceHandoff, newVault, vaultFiles, vaultFromElements, VAULT_MAP_ID, VAULT_TITLE } from "../core/vault.ts";
 import { createDoc, trashDoc } from "./docs.ts";
 import { localStore } from "./localStore.ts";
 import { sync } from "./sync.ts";
+import { account } from "./account.ts";
+import { SessionBackend, supabase } from "./cloud.ts";
 
 type El = RawElement & { customData?: Record<string, unknown>; containerId?: string | null; boundElements?: { id: string; type: string }[] | null; text?: string };
 
@@ -94,7 +96,25 @@ export async function importInbox(docId: string, map: MindMap): Promise<{ map: M
   return { map: m, count, from };
 }
 
-// ---------------------------------------------------------------- Obsidian-Ordner auf dem PC
+/**
+ * Automatisch eintragen: Mindmaps aus anderen Zeichnungen (dieses Gerät/Nexus), und wenn angemeldet
+ * Nexus-Projekte und Übergaben zwischen KIs. Fehler einzelner Quellen werden übergangen.
+ */
+export async function importAutoSources(docId: string, map: MindMap): Promise<{ map: MindMap; added: number; updated: number }> {
+  const docs = (await localStore.allDocs()).filter((d) => live(d) && d.id !== docId && !d.title.startsWith(INBOX_PREFIX));
+  const mindmaps = docs.flatMap((d) => mindmapsIn(d.content.elements).map((m) => ({ docId: d.id, title: d.title, map: m })));
+  let projects: { id: string; name: string }[] = [];
+  let handoffs: SourceHandoff[] = [];
+  const b = account().backend;
+  if (b instanceof SessionBackend && typeof navigator !== "undefined" && navigator.onLine !== false) {
+    projects = await b.projects().catch(() => []);
+    const r = await supabase().from("nx_ai_handoffs").select("id,project,task,done,next,status,from_agent,created_at").order("created_at", { ascending: false }).limit(200);
+    if (!r.error) handoffs = (r.data ?? []) as SourceHandoff[];
+  }
+  return importSources(map, { projects, handoffs, mindmaps });
+}
+
+// ---------------------------------------------------------------- Obsidian-Ordner auf dem PC (optional)
 
 type DirHandle = FileSystemDirectoryHandle & {
   queryPermission?: (o: { mode: "readwrite" }) => Promise<PermissionState>;
