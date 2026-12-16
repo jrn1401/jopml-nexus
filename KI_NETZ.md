@@ -88,6 +88,23 @@ In Nexus (KI-Netz · Creator Suite › Übersicht) zeigt die Karte „Übergaben
 RPCs: `nx_ai_handoff_save` (angemeldet), `nx_ai_agent_handoff_save` / `nx_ai_agent_handoffs` (Agenten-Schlüssel, Recht „read“).
 Höchstens 20 Einträge pro Minute; erledigte Übergaben werden nach 90 Tagen gelöscht (Cron `nx_ai_handoff_daily`).
 
+### Automatisch aus Claude Code (`tools/ki-netz/claude-handoff.mjs`)
+
+Einmal auf dem PC einrichten, danach entstehen die Übergaben von selbst:
+
+```bash
+node tools/ki-netz/claude-handoff.mjs install --statusline   # Hooks Stop/PreCompact/SessionEnd + Statuszeile
+# Schlüssel: Umgebungsvariable NEXUS_AGENT_KEY=nxg_… oder ~/.claude/nexus-handoff/config.json {"key":"nxg_…"}
+node tools/ki-netz/claude-handoff.mjs now "Grund"              # sofort eine Übergabe schreiben
+node tools/ki-netz/claude-handoff.mjs uninstall
+```
+
+- Pro Repository und Branch genau **eine** Übergabe, die fortgeschrieben wird (Aufgabe = letzter Prompt, nächster Schritt = Ende der letzten Antwort, Dateien = geänderte Dateien ohne `.env`/Schlüsseldateien, letzte 5 Commits, Repo/Branch).
+- **Limit erkannt** (Statuszeile ≥ 90 % im 5-Stunden- oder Wochenfenster, oder Limit-Meldung im Verlauf) → sofort mit Grund „Claude-Limit (x %)“. Sonst höchstens alle 2 Minuten.
+- Ohne Text: `{"sendText": false}` in der config.json – dann gehen weder Prompt noch Antwort nach Nexus.
+- Der Hook blockiert Claude Code nie (Fehler nur auf stderr). Eine vorhandene eigene Statuszeile wird nicht überschrieben; dann liest das Skript die Werte aus `nexus-claude-status.mjs`.
+- Weiterarbeiten mit anderer KI: Creator Suite › „Weiterprogrammieren“ öffnet die Übergabe mit Repo, Diff und Dateien.
+
 ## Sicherheit
 
 | Thema | Umsetzung |

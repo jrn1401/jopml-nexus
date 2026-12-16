@@ -42,6 +42,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Worker-Tests (Python, ohne Netz)
         run: pip install --quiet cryptography && python3 -m unittest agent/test_ki_worker.py
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Automatische Übergabe aus Claude Code (ohne Netz)
+        run: node --test 'tools/ki-netz/*.test.mjs'
       - name: SQL-Tests (Migration nx_ai_net.sql gegen lokales PostgreSQL)
         run: |
           sudo systemctl start postgresql

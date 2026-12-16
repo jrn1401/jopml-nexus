@@ -6,6 +6,7 @@ Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlü
 
 ## KI-Netz für alle (16.12.2026)
 
+- **Übergabe automatisch aus Claude Code:** `tools/ki-netz/claude-handoff.mjs install --statusline` trägt Hooks und Statuszeile ein; bei ≥ 90 % Kontingent oder Limit-Meldung wird die Übergabe (Repo, Branch, Dateien, letzte Commits, Aufgabe, nächster Schritt) sofort in Nexus geschrieben, sonst gedrosselt fortgeschrieben. 7 Tests (`node --test`), CI-Job ki-netz.
 - **Zugang nur mit Mitgliedschaft** – für KI-Netz und Creator Suite. Mitglied wird man per Zugangsschlüssel von jrn (Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen/Tag) oder mit „Kostenlos beitreten“ (Stufe „Basis“, 20/Tag). Stufe „Abo“ ist vorgesehen, Bezahlung kommt später. Einlösen stuft von Basis auf Freund hoch.
 - **Eigene PCs für alle:** „PC hinzufügen“ erzeugt ein eigenes Token und zeigt das Setup für Windows und Linux (lädt den Worker von der Nexus-Seite, kein Repo nötig). Jeder aktive eigene PC gibt +100 Anfragen am Tag (höchstens 3).
 - **Datenschutz:** PCs anderer Mitglieder („Community“) bekommen nur Aufgaben ihres Besitzers oder von Personen, die „Teilen“ einschalten. Vertrauenswürdig sind nur Admin-PCs (auch für den Tresor).
