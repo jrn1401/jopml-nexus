@@ -6,6 +6,7 @@ import { newProject, newModule, connectServer, newEvent, uploadDialog, openAssis
 import { CONFIG } from "./config.js";
 import { installErrorLog } from "./lib/errlog.js";
 import { serverUp, waitForServer } from "./lib/health.js";
+import { donateNavLink } from "./lib/donate.js";
 import { ADMIN_HUBS, visibleHubs, hubFor, hubTarget, rememberTab, hubBar } from "./lib/hubs.js";
 installErrorLog("web", (p) => rpc("nx_log_error", { p }));
 
@@ -201,6 +202,7 @@ function renderShell() {
     h("div.sidebar-scroll", nav, h("div.nav-label", "Angeheftet"), pinned),
     h("div.sidebar-foot.nav",
       h("a", { href: "#/settings", dataset: { route: "settings" } }, icon("settings"), h("span.label", "Einstellungen")),
+      donateNavLink(),
       h("a.collapse-toggle", { href: "#", onclick: (e) => { e.preventDefault(); app.classList.toggle("collapsed"); local.set("collapsed", app.classList.contains("collapsed")); } },
         icon("sidebar"), h("span.label", "Einklappen"))));
 

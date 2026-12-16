@@ -9,6 +9,8 @@ export const CONFIG = {
   // Weitere Anmeldewege, die in Supabase › Authentication › Providers eingerichtet sind (z. B. ["github", "discord"]).
   // E-Mail-Link funktioniert immer und braucht keinen Eintrag.
   loginProviders: [],
+  // Spenden-Link (Ko-fi, PayPal.me o. Ä.). Leer = kein Spenden-Knopf. Nur https-Adressen werden angezeigt.
+  donateUrl: "",
   pollSeconds: 60,
   version: "2.0.0",
 };
