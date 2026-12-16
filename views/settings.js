@@ -27,6 +27,7 @@ export default async function settingsView({ query }) {
       row("Darstellung", "Theme, Akzentfarbe, Dichte und Schriftgröße", h("button.btn.sm", { onclick: () => show("design") }, "Design")),
       row("Sprache", "Die Oberfläche ist auf Deutsch. Weitere Sprachen lassen sich über die Texte in den Ansichten ergänzen.", h("span.tag", "Deutsch")),
       row("Seitenleiste eingeklappt starten", null, sw(local.get("collapsed", false), (v) => { local.set("collapsed", v); document.querySelector(".app")?.classList.toggle("collapsed", v); })),
+      row("KI-Link für Claude, ChatGPT, Gemini", "Persönlicher MCP-Link: Die KI trägt Aufgaben, Events, Projekte und Ideen ein und liest deine Websites.", h("a.btn.sm", { href: "#/ki-link" }, icon("link"), "Öffnen")),
       row("Als App installieren", "Chrome/Edge: Installieren-Symbol in der Adressleiste. Safari (iPhone/iPad): Teilen → „Zum Home-Bildschirm“. macOS Safari: Ablage → „Zum Dock hinzufügen“.", icon("download", "faint"))));
   }
 
