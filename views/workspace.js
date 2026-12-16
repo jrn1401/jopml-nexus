@@ -48,12 +48,12 @@ export async function renderWorkspace(root, who) {
     ann && !local.get(annKey, false) ? h(`div.banner${ann.level === "warn" ? ".warn" : ann.level === "ok" ? ".ok" : ""}`, { style: { margin: "0 0 12px" } }, icon(ann.level === "warn" ? "alert" : "bell"),
       h("div", { style: { flex: 1 } }, ann.text), h("button.btn.sm.ghost", { "aria-label": "Ankündigung schließen", onclick: (e) => { local.set(annKey, true); e.currentTarget.closest(".banner").remove(); } }, "OK")) : null);
   // Bereiche – gefiltert nach Admin-Schaltern, Gastmodus und den gewählten Interessen („Wofür nutzt du Nexus?“)
-  const FEAT = { "#/events": "events", "#/aufgaben": "tasks", "#/websites": "websites", "#/verbindungen": "connections", "#/geteilt": "shares", "#/studio": "ai", "#/hilfe": "help", "#/kinetz": "ai", "#/ki-link": "ai" };
+  const FEAT = { "#/events": "events", "#/aufgaben": "tasks", "#/websites": "websites", "#/verbindungen": "connections", "#/geteilt": "shares", "#/studio": "ai", "#/hilfe": "help", "#/kinetz": "ai", "#/ki-link": "ai", "#/verbrauch": "ai" };
   // Optionale Seiten erst zeigen, wenn es sie gibt (werden von anderen Teilen nachgeliefert)
   const OPTIONAL = { "#/ki-link": "./kilink.js" };
   const have = {};
   await Promise.all(Object.entries(OPTIONAL).map(async ([r, f]) => { have[r] = await fetch(new URL(f, import.meta.url), { method: "HEAD" }).then((x) => x.ok).catch(() => false); }));
-  const allowed = (r) => !(guest && ["#/verbindungen", "#/apps", "#/kinetz", "#/ki-link"].includes(r)) && (!FEAT[r] || feat(FEAT[r])) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])) && (!(r in OPTIONAL) || have[r]);
+  const allowed = (r) => !(guest && ["#/verbindungen", "#/apps", "#/kinetz", "#/ki-link", "#/dateien", "#/links"].includes(r)) && (!FEAT[r] || feat(FEAT[r])) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])) && (!(r in OPTIONAL) || have[r]);
   const HUBS = visibleHubs(USER_HUBS, allowed);
   const NAV = HUBS.flatMap((x) => x.tabs);
   const goHub = (hub) => (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); const t = hubTarget(hub, "ws"); if (t.startsWith("#")) location.hash = t; else location.href = t; };
@@ -105,6 +105,10 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (hash === "#/schule") { const m = await import("./schule.js"); node = await m.userSchoolPage(); }
+      else if (hash === "#/dateien" && allowed("#/dateien")) { const m = await import("./wsfiles.js"); node = await m.userFilesPage({ query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
+      else if (hash === "#/links" && allowed("#/links")) { const m = await import("./links.js"); node = await m.default({ user: true }); }
+      else if (hash === "#/verbrauch" && feat("ai")) { const m = await import("./wsusage.js"); node = await m.userUsagePage(); }
       else if (hash === "#/netz") { const m = await import("./netz.js"); node = await m.default({ admin: false }); }
       else if (/^#\/apps(\/[0-9a-f-]{36})?$/.test(hash) && allowed("#/apps")) { const m = await import("./apps.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
       else if (/^#\/(kinetz|creator)(\/\w+)?$/.test(hash) && allowed("#/kinetz")) { const m = await import("./creator.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }
@@ -308,10 +312,10 @@ export async function renderWorkspace(root, who) {
           h("div.list-item", h("div.li-main", h("div.li-title", "KI-Wissen"), h("div.li-sub", "Was die KI gelernt hat – ansehen, ergänzen, vergessen")), h("button.btn.sm", { onclick: () => memoryDialog() }, icon("sparkles"), "Öffnen")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Meine Daten exportieren"), h("div.li-sub", "Projekte und Verbindungen als JSON (ohne Schlüssel)")), h("button.btn.sm", { onclick: exportData }, icon("download"), "Export")),
           h("div.list-item", h("div.li-main", h("div.li-title", "Abmelden")), h("button.btn.sm", { onclick: async () => { await sb.auth.signOut({ scope: "local" }); location.hash = ""; location.reload(); } }, icon("logout"), "Abmelden")),
-          h("div.list-item", h("div.li-main", h("div.li-title", "Alle meine Daten löschen"), h("div.li-sub", "Entfernt sofort alle Projekte, Verbindungen und gespeicherten Schlüssel. Geteilte Inhalte anderer bleiben bei ihnen.")),
+          h("div.list-item", h("div.li-main", h("div.li-title", "Alle meine Daten löschen"), h("div.li-sub", "Entfernt sofort alle Projekte, Dateien, Kurzlinks, Schulthemen, Verbindungen und gespeicherten Schlüssel. Geteilte Inhalte anderer bleiben bei ihnen.")),
             h("button.btn.sm.danger", { onclick: async () => {
               if (!(await confirmDialog("Wirklich alles löschen?", "Alle deine Projekte, Verbindungen und Schlüssel werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.", { ok: "Endgültig löschen" }))) return;
-              try { await rpc("nx_delete_my_data"); local.set("ws:chat", []); toast("Alle Daten gelöscht"); location.hash = "#/"; show(); } catch (e) { toastErr(e); } } }, "Löschen")))))));
+              try { await import("./wsfiles.js").then((m) => m.removeAllMyFiles()).catch(() => {}); await rpc("nx_delete_my_data"); local.set("ws:chat", []); toast("Alle Daten gelöscht"); location.hash = "#/"; show(); } catch (e) { toastErr(e); } } }, "Löschen")))))));
   }
 
   // ---------- KI-Assistent ----------

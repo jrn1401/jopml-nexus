@@ -11,14 +11,18 @@ export default async function schuleView({ args, query }) {
   return args?.[0] ? atlasPage(args[0], query) : linksPage();
 }
 
+// Nutzerbereich: dieselbe Übersicht, eigene Tabelle nx_school_links (jeder sieht nur seine Themen)
+export const userSchoolPage = () => linksPage({ table: "nx_school_links", user: true });
+
 // ---------- Übersicht: Claude-Artefakt-Links je Thema, sortier- und filterbar ----------
 const SORTS = [["neu", "Zuletzt aktualisiert"], ["fach", "Fach"], ["halbjahr", "Halbjahr"], ["thema", "Thema A–Z"], ["klausur", "Nächste Klausur"]];
 // „11/1“, „11.2“, „Q1“, „12/2“ → sortierbare Zahl (Klasse·10 + Halbjahr)
 const hjKey = (x) => { const t = String(x || "").toUpperCase(); const q = t.match(/^Q\s*(\d)/); if (q) return 110 + Number(q[1]); const m = t.match(/(\d{1,2})\D*(\d)?/); return m ? Number(m[1]) * 10 + Number(m[2] || 0) : 9999; };
 const daysTo = (d) => Math.ceil((new Date(d + "T12:00:00") - Date.now()) / 86400_000);
 
-async function linksPage() {
-  let rows = await q(sb.from("cc_school_links").select("*").order("updated_at", { ascending: false }));
+async function linksPage({ table = "cc_school_links", user = false } = {}) {
+  const T = table;
+  let rows = await q(sb.from(T).select("*").order("updated_at", { ascending: false }));
   const pref = local.get("sch:view", { sort: "neu", fach: "", hj: "", group: true });
   let term = "";
   const list = h("div");
@@ -52,7 +56,7 @@ async function linksPage() {
         h("button.icon-btn", { title: "Bearbeiten", "aria-label": `${r.thema} bearbeiten`, onclick: () => edit(r) }, icon("edit")),
         h("button.icon-btn", { title: "Entfernen", "aria-label": `${r.thema} entfernen`, onclick: async () => {
           if (!(await confirmDialog("Eintrag entfernen?", `„${r.thema}“ verschwindet aus der Liste. Das Claude-Artefakt selbst bleibt erhalten.`, { ok: "Entfernen" }))) return;
-          try { await q(sb.from("cc_school_links").delete().eq("id", r.id)); rows = rows.filter((x) => x.id !== r.id); draw(); toast("Entfernt"); } catch (e) { toastErr(e); } } }, icon("trash"))));
+          try { await q(sb.from(T).delete().eq("id", r.id)); rows = rows.filter((x) => x.id !== r.id); draw(); toast("Entfernt"); } catch (e) { toastErr(e); } } }, icon("trash"))));
   };
   function draw() {
     const faecher = [...new Set(rows.map((r) => r.fach))].sort((a, b) => a.localeCompare(b, "de"));
@@ -68,7 +72,7 @@ async function linksPage() {
       faecher.length > 1 ? h("div.row.wrap", { style: { gap: "6px" } }, chip(!pref.fach, `Alle Fächer (${rows.length})`, () => { pref.fach = ""; save(); draw(); }),
         ...faecher.map((f) => chip(pref.fach === f, `${f} (${rows.filter((r) => r.fach === f).length})`, () => { pref.fach = pref.fach === f ? "" : f; save(); draw(); }))) : null);
     const vis = sorted(rows.filter((r) => (!pref.fach || r.fach === pref.fach) && (!pref.hj || r.halbjahr === pref.hj) && (!term || `${r.thema} ${r.fach} ${r.beschreibung || ""}`.toLowerCase().includes(term))));
-    if (!rows.length) { list.replaceChildren(h("section.card.card-pad", empty("book", "Noch keine Themen", "Öffne in Claude deinen Schulordner und sag „Schule syncen“ – der Skill veröffentlicht die Lernseite als Artefakt und trägt den Link hier ein."), h("div", { style: { textAlign: "center" } }, h("button.btn.primary", { onclick: howTo }, "Anleitung")))); return; }
+    if (!rows.length) { list.replaceChildren(h("section.card.card-pad", empty("book", "Noch keine Themen", user ? "Lass dir in Claude eine Lernseite als Artefakt bauen, veröffentliche sie und trag den Link hier mit „Link hinzufügen“ ein." : "Öffne in Claude deinen Schulordner und sag „Schule syncen“ – der Skill veröffentlicht die Lernseite als Artefakt und trägt den Link hier ein."), h("div", { style: { textAlign: "center" } }, h("button.btn.primary", { onclick: user ? () => edit(null) : howTo }, user ? "Link hinzufügen" : "Anleitung")))); return; }
     if (!vis.length) { list.replaceChildren(h("section.card.card-pad", empty("search", "Nichts gefunden", "Filter oder Suche ändern."))); return; }
     if (pref.group) {
       const groups = new Map();
@@ -90,8 +94,8 @@ async function linksPage() {
     async (v) => {
       if (!/^https:\/\/([a-z0-9-]+\.)*(claude\.ai|claude\.site)\//i.test(v.url)) throw new Error("Bitte einen Link zu claude.ai oder claude.site eintragen.");
       const row = { thema: v.thema, fach: v.fach, halbjahr: v.halbjahr || null, klasse: v.klasse || null, klausur: v.klausur || null, url: v.url, beschreibung: v.beschreibung || null, updated_at: new Date().toISOString() };
-      if (r) { const [u] = await q(sb.from("cc_school_links").update(row).eq("id", r.id).select()); Object.assign(r, u || row); }
-      else { const [n] = await q(sb.from("cc_school_links").insert(row).select()); rows.unshift(n); }
+      if (r) { const [u] = await q(sb.from(T).update(row).eq("id", r.id).select()); Object.assign(r, u || row); }
+      else { const [n] = await q(sb.from(T).insert(row).select()); rows.unshift(n); }
       toast("Gespeichert"); draw();
     });
   }
@@ -100,7 +104,7 @@ async function linksPage() {
   const next = rows.filter((r) => r.klausur && daysTo(r.klausur) >= 0).sort((a, b) => new Date(a.klausur) - new Date(b.klausur))[0];
   return h("div",
     h("div.page-head", h("div", h("h1", "Schule"), h("p.page-sub", "Deine Lernseiten aus Claude – nach Fach und Halbjahr sortiert.")),
-      h("div.actions", h("button.btn", { onclick: howTo }, icon("info"), "So kommt ein Thema hierher"), h("button.btn.primary", { onclick: () => edit(null) }, icon("plus"), "Link hinzufügen"))),
+      h("div.actions", user ? null : h("button.btn", { onclick: howTo }, icon("info"), "So kommt ein Thema hierher"), h("button.btn.primary", { onclick: () => edit(null) }, icon("plus"), "Link hinzufügen"))),
     h("div.grid.g-3", { style: { marginBottom: "16px" } },
       stat("Fächer", String(faecherN), { ic: "book" }), stat("Themen", String(rows.length), { ic: "layers" }),
       next ? stat("Nächste Klausur", `${daysTo(next.klausur)} Tage`, { ic: "calendar", sub: `${next.fach}: ${next.thema}` }) : stat("Nächste Klausur", "", { ic: "calendar", na: "keine eingetragen" })),

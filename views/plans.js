@@ -7,6 +7,7 @@ import { h, icon, clear, fmtNum, fmtDate, formModal, confirmDialog, toast, toast
 export const LIMITS = [
   ["tasks", "Aufgaben"], ["events", "Events"], ["event_items", "Einträge in Events"], ["sites", "Websites"],
   ["drawings", "Zeichnungen"], ["ki_links", "KI-Links"], ["writes_per_min", "Neue Einträge pro Minute (Flutschutz)"], ["ai_requests", "KI-Anfragen pro Tag"],
+  ["school", "Schulthemen"], ["files", "Dateien"], ["storage_mb", "Speicher in MB"], ["links", "Kurzlinks"],
 ];
 const show = (v) => (v === undefined || v === null ? "Standard" : Number(v) < 0 ? "unbegrenzt" : fmtNum(v));
 
