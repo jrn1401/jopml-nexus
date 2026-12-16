@@ -170,6 +170,11 @@ begin
     raise exception 'Dieser KI-Link darf nur lesen';
   end if;
   adm := public.nx_mcp_is_admin(l.owner_id);
+  -- Für den Rest dieser Anfrage (Transaktion) handelt die Datenbank im Namen des Link-Besitzers: Schutz-Trigger,
+  -- die owner_id := auth.uid() setzen oder Limits pro Konto prüfen, greifen damit genau wie in der App.
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', l.owner_id, 'role', 'authenticated', 'is_anonymous', false,
+    'email', (select u.email from auth.users u where u.id = l.owner_id), 'via', 'nx-mcp')::text, true);
+  perform set_config('request.jwt.claim.sub', l.owner_id::text, true);
   lim := greatest(1, least(coalesce((a->>'limit')::int, 50), 500));
 
   case p_tool

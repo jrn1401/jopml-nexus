@@ -15,3 +15,20 @@ create table public.nx_sites(id uuid primary key default gen_random_uuid(), owne
 create table public.cc_web_sites(id uuid primary key default gen_random_uuid(), owner_id uuid not null default auth.uid(), name text not null, url text, hosts text[] not null default '{}', last_check jsonb not null default '{}', meta jsonb not null default '{}', created_at timestamptz default now());
 create table public.nx_drawings(id uuid primary key default gen_random_uuid(), owner_id uuid not null default auth.uid(), title text not null default 'Unbenannte Zeichnung' check (char_length(title) between 1 and 200), project_id uuid, project_name text, favorite boolean not null default false, tags text[] not null default '{}', content jsonb not null default '{}', thumb text, element_count int not null default 0, rev int not null default 1, share_token text, deleted_at timestamptz, created_at timestamptz default now(), updated_at timestamptz default now(), updated_by uuid);
 insert into public.jopml_admins(user_id) values ('00000000-0000-0000-0000-0000000000a1');
+
+-- auth.uid()/auth.jwt() wie bei Supabase aus den JWT-Claims (Fallback: test.uid der Tests)
+create or replace function auth.uid() returns uuid language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claim.sub', true), ''), nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub',
+                  nullif(current_setting('test.uid', true), ''))::uuid $$;
+create or replace function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}') $$;
+-- Schutz-Trigger wie live (setzen owner_id := auth.uid())
+create function public._nx_tasks_guard() returns trigger language plpgsql security definer set search_path = '' as $$
+begin new.owner_id := auth.uid(); if new.owner_id is null then raise exception 'not_signed_in'; end if; return new; end $$;
+create trigger nx_tasks_guard before insert or update on public.nx_tasks for each row execute function public._nx_tasks_guard();
+create function public._nx_events_guard() returns trigger language plpgsql security definer set search_path = '' as $$
+begin new.owner_id := auth.uid(); if new.owner_id is null then raise exception 'not_signed_in'; end if; return new; end $$;
+create trigger nx_events_guard before insert or update on public.nx_events for each row execute function public._nx_events_guard();
+create function public._nx_event_items_guard() returns trigger language plpgsql security definer set search_path = '' as $$
+begin new.owner_id := auth.uid(); if new.owner_id is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from public.nx_events e where e.id = new.event_id and e.owner_id = new.owner_id) then raise exception 'Event gehört nicht dir'; end if; return new; end $$;
+create trigger nx_event_items_guard before insert or update on public.nx_event_items for each row execute function public._nx_event_items_guard();
