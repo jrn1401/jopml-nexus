@@ -69,6 +69,25 @@ python3 tools/ki-netz/nexus_agent.py watch --for claude-code
 Notizen sind Logs der App mit Quelle `agent:<absender>` (in Nexus › Apps sichtbar), max. 2000 Zeichen, 30 pro Minute.
 Migration: `supabase/migrations/nx_ai_agent_notes.sql` (nach `nx_ai_net.sql`). Code-Änderungen laufen weiter über GitHub-PRs.
 
+## Übergabe zwischen KIs (Arbeitsprotokoll)
+
+Ist Claude, Gemini oder ChatGPT am Limit, hält die KI den Stand fest; jede andere KI macht genau dort weiter.
+
+```bash
+export NEXUS_AGENT_KEY=nxg_…   NEXUS_AGENT_FROM=claude-code
+python3 tools/ki-netz/nexus_agent.py handoff put --project "Creator Suite" --task "…" --done "…" --next "…" \
+        --files "a.ts,b.ts" --repo jrn1401/creator-suite --branch claude/x --reason "Claude-Limit"
+python3 tools/ki-netz/nexus_agent.py handoff list            # offene Übergaben
+python3 tools/ki-netz/nexus_agent.py handoff take <id>       # übernehmen, gibt den Weiter-Prompt aus
+python3 tools/ki-netz/nexus_agent.py handoff done <id> "Ergebnis"
+```
+
+In Nexus (KI-Netz · Creator Suite › Übersicht) zeigt die Karte „Übergaben“ alle offenen Einträge: Weiter-Prompt kopieren
+(für eine andere KI), „Im KI-Netz weitermachen“ (die Creator-Suite-KI auf den eigenen PCs schreibt Plan und Code-Vorschlag,
+„Ins Protokoll übernehmen“ hängt ihn an), Fortschreiben, Erledigt. Jede Person sieht nur ihre eigenen Übergaben.
+RPCs: `nx_ai_handoff_save` (angemeldet), `nx_ai_agent_handoff_save` / `nx_ai_agent_handoffs` (Agenten-Schlüssel, Recht „read“).
+Höchstens 20 Einträge pro Minute; erledigte Übergaben werden nach 90 Tagen gelöscht (Cron `nx_ai_handoff_daily`).
+
 ## Sicherheit
 
 | Thema | Umsetzung |

@@ -10,7 +10,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
-import { analyze, contentFromDiagram, structured, svgOf } from "./drawings.ts";
+import { analyze, contentFromDiagram, elementsOf, structured, svgOf } from "./drawings.ts";
+import { emptyContent } from "../../src/core/doc.ts";
+import { INBOX_PREFIX, vaultFromElements, vaultLinks, vaultOutline, VAULT_TITLE } from "../../src/core/vault.ts";
 import { FolderSource, TokenSource, type Source } from "./sources.ts";
 
 const VERSION = "1.0.0";
@@ -80,7 +82,52 @@ export async function buildServer(sources: Source[], allowWrite: boolean) {
     } catch (e) { return fail(e); }
   });
 
+  server.registerTool("read_vault", {
+    title: "Ideen-Vault lesen",
+    description: "Liest den Ideen-Vault (Mindmap aller Ideen) als Gliederung oder als JSON mit Notizen, Status, Schlagwörtern und Verknüpfungen.",
+    inputSchema: { format: z.enum(["outline", "json"]).optional(), source: sourceArg },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  }, async ({ format, source }) => {
+    try {
+      const s = pick(source);
+      const hits = (await s.list(VAULT_TITLE, 20)).filter((d) => d.title === VAULT_TITLE || d.title.startsWith(`${VAULT_TITLE}`));
+      for (const h of hits) {
+        const d = await s.get(h.id);
+        const map = vaultFromElements(elementsOf(d.content));
+        if (!map) continue;
+        if (format === "json") return json({ id: d.id, nodes: map.nodes, links: vaultLinks(map) });
+        return text(vaultOutline(map));
+      }
+      throw new Error("Kein Ideen-Vault gefunden. In Drawing Studio › Ideen-Vault einmal anlegen.");
+    } catch (e) { return fail(e); }
+  });
+
   if (allowWrite) {
+    server.registerTool("add_ideas", {
+      title: "Ideen in den Ideen-Vault",
+      description: "Legt neue Ideen für den Ideen-Vault ab. Sie landen in einer Zeichnung „Ideen-Eingang …“; Drawing Studio ordnet sie beim nächsten Öffnen automatisch ein. Gezielt einordnen mit „Ast > Idee“. Bestehendes wird nie verändert.",
+      inputSchema: {
+        ideas: z.array(z.object({ text: z.string().min(1).max(300), note: z.string().max(8000).optional(), tags: z.array(z.string().max(30)).max(10).optional() })).min(1).max(100),
+        from: z.string().max(40).optional().describe("Wer schreibt (z. B. claude, chatgpt, gemini)"),
+        source: sourceArg,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    }, async ({ ideas, from, source }) => {
+      try {
+        const s = pick(source);
+        if (!s.canWrite) throw new Error(`Die Quelle „${s.label}“ erlaubt kein Schreiben.`);
+        const content = emptyContent();
+        content.elements = ideas.map((i, n) => ({
+          id: `idee-${n}`, type: "text", x: 0, y: n * 30, width: 300, height: 24, text: i.text.replace(/\n/g, " "), fontSize: 20,
+          version: 1, versionNonce: n + 1, isDeleted: false, groupIds: [],
+          customData: { ...(i.note ? { ideaNote: i.note } : {}), ...(i.tags?.length ? { ideaTags: i.tags } : {}), ideaSource: from ?? "claude" },
+        })) as never;
+        const title = `${INBOX_PREFIX} ${new Date().toISOString().slice(0, 16).replace("T", " ")}`;
+        const r = await s.create(title, content, ideas.length);
+        return json({ created: r, ideas: ideas.length, hint: "Die Ideen erscheinen im Ideen-Vault, sobald er in Drawing Studio geöffnet wird." });
+      } catch (e) { return fail(e); }
+    });
+
     server.registerTool("create_drawing", {
       title: "Neue Zeichnung erstellen",
       description: "Erstellt eine NEUE Zeichnung aus strukturierten Daten (Format nexus-diagram, version 1). Positionen sind optional: ohne x/y wird automatisch angeordnet (layout: down | right | tree | mindmap). Elemente: rectangle, rounded-rectangle, ellipse, circle, diamond, triangle, text, sticky-note, frame. Verbindungen: from/to (IDs), label, routing straight|curved|orthogonal. Bestehende Zeichnungen werden nie verändert.",

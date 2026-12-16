@@ -4,6 +4,17 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## KI-Netz für alle (16.12.2026)
+
+- **Zugang nur mit Mitgliedschaft** – für KI-Netz und Creator Suite. Mitglied wird man per Zugangsschlüssel von jrn (Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen/Tag) oder mit „Kostenlos beitreten“ (Stufe „Basis“, 20/Tag). Stufe „Abo“ ist vorgesehen, Bezahlung kommt später. Einlösen stuft von Basis auf Freund hoch.
+- **Eigene PCs für alle:** „PC hinzufügen“ erzeugt ein eigenes Token und zeigt das Setup für Windows und Linux (lädt den Worker von der Nexus-Seite, kein Repo nötig). Jeder aktive eigene PC gibt +100 Anfragen am Tag (höchstens 3).
+- **Datenschutz:** PCs anderer Mitglieder („Community“) bekommen nur Aufgaben ihres Besitzers oder von Personen, die „Teilen“ einschalten. Vertrauenswürdig sind nur Admin-PCs (auch für den Tresor).
+- **Live-Tracker** des Creator-Suite-PCs (CPU, RAM, GPU-Last, Watt, Temperatur, Grafikspeicher) mit Verlauf (2 h), aktualisiert alle 20 s.
+- Admin: Mitglieder zeigen Stufe und PCs, Knopf „Zu Freund/Zu Basis“; Rechenknoten zeigen Community-PCs mit Besitzer.
+- Migration `supabase/migrations/nx_ai_public.sql` (+ Tests `supabase/tests/nx_ai_public.test.sql`).
+- **KI-Studio nutzt das KI-Netz:** Modelle „KI-Netz · …“ wählbar; ist die Cloud-KI am Limit, übernimmt automatisch das KI-Netz (größtes Modell zuerst).
+- **Übergabe zwischen KIs (Arbeitsprotokoll):** Ist Claude, Gemini oder ChatGPT am Limit, wird der Stand gespeichert (Aufgabe, erledigt, nächster Schritt, Dateien, Repo/Branch). Karte „Übergaben“ in der Übersicht mit „Weiter-Prompt kopieren“, „Im KI-Netz weitermachen“ (Creator-Suite-KI), „Fortschreiben“, „Erledigt“. Für Claude Code: `nexus_agent.py handoff put|list|take|done`. Migration `nx_ai_handoff.sql` (+ Tests), erledigte Übergaben werden nach 90 Tagen gelöscht.
+
 ## Wenige Module statt langer Menüs (15.12.2026)
 
 - Seitenleiste (Admin) nur noch 7 Module: Start, Planen, KI, Online & Teilen, Geräte & Server, Schlüssel & Apps, Verwaltung. Unterseiten als Reiter oben (lib/hubs.js); alte Adressen bleiben gültig, Nexus merkt sich den zuletzt offenen Reiter.

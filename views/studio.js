@@ -4,6 +4,7 @@
 import { sb, q, nx, aiModel } from "../lib/api.js";
 import { h, icon, clear, toast, toastErr, errMsg, md, copyText, fmtDate, fmtAgo, empty, confirmDialog, modal, siteThumb } from "../lib/ui.js";
 import { aiGen } from "../lib/aigen.js";
+import { KINETZ_PREFIX, kinetzModels } from "../lib/kinetz-ai.js";
 import { TYPES, PRESETS, questionsFor, checkRules, marketingIdeas } from "../lib/rules.js";
 import { TEMPLATES, THEMES, buildSite, slugify } from "../lib/sitegen.js";
 import { qrSvg, qrPng } from "../lib/qr.js";
@@ -562,6 +563,9 @@ const FALLBACK_MODELS = [{ id: "auto", label: "Automatisch", note: "das schnells
 async function kiSettings(ctx) {
   let models = FALLBACK_MODELS, prefsOk = true, prefs = { tone: LS.get("ai:tone", "normal"), learn: LS.get("ai:learn", true) };
   try { const r = await nx("models"); models = r.models; prefs = { ...prefs, ...(r.current || {}) }; } catch { /* Route kommt mit der Freischaltung */ }
+  // KI-Netz: eigene PCs und Oracle-Server als Modelle (nur für Mitglieder, nur was gerade online ist)
+  const net = await kinetzModels();
+  models = [...models, ...net.map((m) => ({ id: `${KINETZ_PREFIX}${m.model}`, label: `KI-Netz · ${m.model}`, note: `${m.nodes} Rechner im KI-Netz${m.always_on ? " · rund um die Uhr" : ""} · kein Tageslimit der Cloud, deine Daten bleiben bei dir`, available: true }))];
   let facts = [];
   try { facts = await q(sb.from("nx_ai_facts").select("*").order("created_at", { ascending: false })); } catch (e) { if (missing(e)) prefsOk = false; }
   const cur = aiModel();
@@ -591,7 +595,7 @@ async function kiSettings(ctx) {
         facts.length ? h("div.list", facts.map((f) => h("div.list-item", h("div.li-main", h("div.li-title", { style: { whiteSpace: "normal" } }, f.fact), h("div.li-sub", `${f.source === "chat" ? "aus dem Chat gelernt" : f.source === "bogen" ? "aus dem Projekt-Bogen" : "von dir"} · ${fmtAgo(f.created_at)}`)),
           h("button.btn.sm.ghost", { "aria-label": "Vergessen", onclick: async (e) => { await q(sb.from("nx_ai_facts").delete().eq("id", f.id)); e.currentTarget.closest(".list-item").remove(); } }, icon("trash"))))) : prefsOk ? empty("sparkles", "Noch nichts gelernt", "Erzähl der KI im Chat von deinen Projekten – sie merkt sich Wichtiges automatisch.") : null))),
   styleCard,
-  tipsCard("Wo laufen deine Daten?", ["Gemini, Groq und NVIDIA: Cloud-KI, bekommt nur den Text deiner Anfrage.", "Eigener Schlüssel: ohne Tageslimit, Abrechnung über dein Konto beim Anbieter.", "Mein PC (lokale KI): nur für den Admin, nichts verlässt deinen Rechner.", "Gemerktes kannst du hier jederzeit einzeln löschen."], "lock"));
+  tipsCard("Wo laufen deine Daten?", ["Gemini, Groq und NVIDIA: Cloud-KI, bekommt nur den Text deiner Anfrage.", "Eigener Schlüssel: ohne Tageslimit, Abrechnung über dein Konto beim Anbieter.", "Mein PC (lokale KI): nur für den Admin, nichts verlässt deinen Rechner.", "KI-Netz: läuft auf deinen PCs und denen von jrn. Ist die Cloud-KI am Tageslimit, übernimmt das KI-Netz automatisch.", "Gemerktes kannst du hier jederzeit einzeln löschen."], "lock"));
 }
 
 export default async function ({ args, user } = {}) {
