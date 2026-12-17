@@ -33,6 +33,8 @@ def _load_gaming_guard():
     """Gaming-Modus (Spielen hat Vorrang) aus gaming_guard.py neben dieser Datei – auch mit `python3 -I`.
     Fehlt die Datei, läuft der Worker wie bisher."""
     import importlib.util
+    if "gaming_guard" in sys.modules:
+        return sys.modules["gaming_guard"].GamingGuard
     f = Path(__file__).resolve().parent / "gaming_guard.py"
     if not f.exists():
         return None
@@ -40,6 +42,7 @@ def _load_gaming_guard():
     if not spec or not spec.loader:
         return None
     mod = importlib.util.module_from_spec(spec)
+    sys.modules["gaming_guard"] = mod  # dataclasses brauchen das Modul in sys.modules (ab Python 3.14 Pflicht)
     spec.loader.exec_module(mod)
     return mod.GamingGuard
 
