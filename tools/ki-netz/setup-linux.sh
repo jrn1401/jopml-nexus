@@ -30,10 +30,12 @@ id kinetz >/dev/null 2>&1 || useradd --system --home /opt/ki-netz --shell /usr/s
 install -d -o root -g root -m 0755 /opt/ki-netz
 if [[ -f "$HERE/agent/ki_worker.py" ]]; then
   install -o root -g root -m 0644 "$HERE/agent/ki_worker.py" /opt/ki-netz/ki_worker.py
+  install -o root -g root -m 0644 "$HERE/agent/gaming_guard.py" /opt/ki-netz/gaming_guard.py
 else
   # Ohne Repo (Download aus Nexus › KI-Netz › PC hinzufügen): Worker von der Nexus-Seite
   curl -fsSL https://jrn1401.github.io/jopml-nexus/agent/ki_worker.py -o /opt/ki-netz/ki_worker.py
-  chmod 0644 /opt/ki-netz/ki_worker.py
+  curl -fsSL https://jrn1401.github.io/jopml-nexus/agent/gaming_guard.py -o /opt/ki-netz/gaming_guard.py
+  chmod 0644 /opt/ki-netz/ki_worker.py /opt/ki-netz/gaming_guard.py
 fi
 install -d -o kinetz -g kinetz -m 0700 /etc/ki-netz
 

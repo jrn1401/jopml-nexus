@@ -4,6 +4,16 @@ Privates Control Center für JOPML und alle weiteren Projekte. Diese Seite enth�
 alle Daten liegen geschützt in Supabase (Row Level Security). Zugriff ausschließlich mit dem hinterlegten Admin-Konto.
 Es sind keine geheimen Schlüssel in diesem Repository; der Supabase-anon-Schlüssel in `config.js` ist bewusst öffentlich.
 
+## Erweitern: Apps, Skills, Plugins, Automatisierungen, Gaming, Event-Pflichten (17.12.2026)
+
+- **Neues Modul „Erweitern“** (Admin und alle Nutzer): Reiter „Apps · Skills · Plugins“ (#/erweitern), „Automatisierungen“ (#/automationen), „Gaming“ (#/gaming).
+- **Einheitliches Manifest** in `catalog/apps.json`, `catalog/plugins.json`, `catalog/skills.json`; Prüfung `lib/catalog.js` (`validateManifest`, `validateCatalog`). Plugins und Apps fragen jedes Recht einzeln ab, sensible Rechte sind markiert – nie automatischer Zugriff auf alle Daten.
+- **18 neue Skills mit gleichem Aufbau (13 Abschnitte)** aus einer Quelle: `catalog/skills.json` → `python3 tools/catalog/build.py` erzeugt `skills/<id>/SKILL.md` und ZIP. Alte Skill-Namen (launch-ready-dev, homelab-dienste, homelab-knoten, creator-suite-nexus, video-trend-studio …) sind als Aliase zugeordnet. **Skill-Finder**: Auftrag eingeben → passende Skills (z. B. „Website für Event“ → Entwicklung, Design, Event, Sicherheit, Deploy, Recht).
+- **Automatisierungen**: täglich, wöchentlich, alle X Minuten (ab 15) oder von Hand; Aktionen nur „Benachrichtigung an mich“ und „Aufgabe für mich“. Migration `supabase/migrations/nx_extensions.sql` (+ `supabase/tests/run-extensions.sh`), Cron `nx_automation_5m`, max. 20 pro Konto, „Jetzt“ höchstens 1×/Minute. **Noch nicht live** – bis dahin zeigt die Seite einen Hinweis.
+- **Gaming**: Spiele-Liste, Status der eigenen KI-Netz-PCs, fertige `games.txt`/`limits.json`. Der Worker (`agent/gaming_guard.py`) nimmt keine Aufgaben an, solange ein Spiel läuft, die GPU stark belegt ist oder `~/.ki-netz/pause` existiert, und entlädt dann die Modelle.
+- **Pflichten & Fristen** (#/pflichten, Modul Planen): aus Eigenschaften des Events (Gäste, Musik, Alkohol, Jugendliche, draußen, nach 22 Uhr, Pyro …) eine Checkliste mit Fälligkeiten (GEMA, Gestattung, Versicherung, Jugendschutz, Versammlungsstätte, Sicherheitskonzept, Lärm, Datenschutz, KSK …) – als Aufgaben übernehmbar. Orientierung, keine Rechtsberatung.
+- CI-Job `erweitern`; Service Worker `cc-v134`.
+
 ## KI-Netz für alle (16.12.2026)
 
 - **Zugang nur mit Mitgliedschaft** – für KI-Netz und Creator Suite. Mitglied wird man per Zugangsschlüssel von jrn (Stufe „Freund“: Rechenleistung kostenlos, 200 Anfragen/Tag) oder mit „Kostenlos beitreten“ (Stufe „Basis“, 20/Tag). Stufe „Abo“ ist vorgesehen, Bezahlung kommt später. Einlösen stuft von Basis auf Freund hoch.

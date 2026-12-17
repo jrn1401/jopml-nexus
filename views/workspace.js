@@ -48,12 +48,12 @@ export async function renderWorkspace(root, who) {
     ann && !local.get(annKey, false) ? h(`div.banner${ann.level === "warn" ? ".warn" : ann.level === "ok" ? ".ok" : ""}`, { style: { margin: "0 0 12px" } }, icon(ann.level === "warn" ? "alert" : "bell"),
       h("div", { style: { flex: 1 } }, ann.text), h("button.btn.sm.ghost", { "aria-label": "Ankündigung schließen", onclick: (e) => { local.set(annKey, true); e.currentTarget.closest(".banner").remove(); } }, "OK")) : null);
   // Bereiche – gefiltert nach Admin-Schaltern, Gastmodus und den gewählten Interessen („Wofür nutzt du Nexus?“)
-  const FEAT = { "#/events": "events", "#/aufgaben": "tasks", "#/websites": "websites", "#/verbindungen": "connections", "#/geteilt": "shares", "#/studio": "ai", "#/hilfe": "help", "#/kinetz": "ai", "#/ki-link": "ai" };
+  const FEAT = { "#/events": "events", "#/pflichten": "events", "#/aufgaben": "tasks", "#/websites": "websites", "#/verbindungen": "connections", "#/geteilt": "shares", "#/studio": "ai", "#/hilfe": "help", "#/kinetz": "ai", "#/ki-link": "ai" };
   // Optionale Seiten erst zeigen, wenn es sie gibt (werden von anderen Teilen nachgeliefert)
   const OPTIONAL = { "#/ki-link": "./kilink.js" };
   const have = {};
   await Promise.all(Object.entries(OPTIONAL).map(async ([r, f]) => { have[r] = await fetch(new URL(f, import.meta.url), { method: "HEAD" }).then((x) => x.ok).catch(() => false); }));
-  const allowed = (r) => !(guest && ["#/verbindungen", "#/apps", "#/kinetz", "#/ki-link"].includes(r)) && (!FEAT[r] || feat(FEAT[r])) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])) && (!(r in OPTIONAL) || have[r]);
+  const allowed = (r) => !(guest && ["#/verbindungen", "#/apps", "#/kinetz", "#/ki-link", "#/automationen"].includes(r)) && (!FEAT[r] || feat(FEAT[r])) && (!mods || !ROUTE_MODULE[r] || mods.includes(ROUTE_MODULE[r])) && (!(r in OPTIONAL) || have[r]);
   const HUBS = visibleHubs(USER_HUBS, allowed);
   const NAV = HUBS.flatMap((x) => x.tabs);
   const goHub = (hub) => (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); const t = hubTarget(hub, "ws"); if (t.startsWith("#")) location.hash = t; else location.href = t; };
@@ -105,6 +105,10 @@ export async function renderWorkspace(root, who) {
       else if (/^#\/events\/[0-9a-f-]{36}$/.test(hash) && feat("events")) node = await eventPage(hash.slice(9));
       else if (hash === "#/hilfe" && feat("help")) node = helpPage((t) => aiDrawer(t));
       else if (hash === "#/einstellungen") node = settingsPage();
+      else if (/^#\/erweitern(\/\w+)?$/.test(hash)) { const m = await import("./center.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), admin: false }); }
+      else if (hash === "#/automationen" && allowed("#/automationen")) { const m = await import("./automations.js"); node = await m.default(); }
+      else if (hash === "#/gaming") { const m = await import("./gaming.js"); node = await m.default(); }
+      else if (hash === "#/pflichten" && feat("events")) { const m = await import("./pflichten.js"); node = await m.default({ admin: false }); }
       else if (hash === "#/netz") { const m = await import("./netz.js"); node = await m.default({ admin: false }); }
       else if (/^#\/apps(\/[0-9a-f-]{36})?$/.test(hash) && allowed("#/apps")) { const m = await import("./apps.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || "") }); }
       else if (/^#\/(kinetz|creator)(\/\w+)?$/.test(hash) && allowed("#/kinetz")) { const m = await import("./creator.js"); node = await m.default({ args: [hash.split("/")[2]].filter(Boolean), query: new URLSearchParams(location.hash.split("?")[1] || ""), user: null }); }

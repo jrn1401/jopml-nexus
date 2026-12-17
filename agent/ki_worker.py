@@ -27,6 +27,25 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+
+
+def _load_gaming_guard():
+    """Gaming-Modus (Spielen hat Vorrang) aus gaming_guard.py neben dieser Datei – auch mit `python3 -I`.
+    Fehlt die Datei, läuft der Worker wie bisher."""
+    import importlib.util
+    f = Path(__file__).resolve().parent / "gaming_guard.py"
+    if not f.exists():
+        return None
+    spec = importlib.util.spec_from_file_location("gaming_guard", f)
+    if not spec or not spec.loader:
+        return None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.GamingGuard
+
+
+GamingGuard = _load_gaming_guard()
+
 VERSION = "1.0.0"
 # Öffentliche Werte (wie config.js) – der anon-Schlüssel gibt ohne gültiges Token nichts frei.
 SUPABASE_URL = os.environ.get("KI_NETZ_SUPABASE_URL", "https://qeomooxbfpwvcprvmows.supabase.co")
@@ -102,6 +121,10 @@ class Ollama:
             for line in r:
                 if line.strip():
                     yield json.loads(line)
+
+    def get(self, path: str) -> dict:
+        with urllib.request.urlopen(self.url + path, timeout=10) as r:
+            return json.loads(r.read() or b"{}")
 
     def post(self, path: str, payload: dict) -> dict:
         req = urllib.request.Request(f"{self.url}{path}", data=json.dumps(payload).encode(), method="POST",
@@ -204,11 +227,15 @@ class Worker:
         self.running: set[str] = set()
         self.lock = threading.Lock()
         self.stop = threading.Event()
+        self.guard = GamingGuard(HOME) if GamingGuard else None
 
     # --- Lebenszeichen ---
     def hello(self) -> dict:
         info = {"version": VERSION, "platform": sys.platform, "host": os.uname().nodename if hasattr(os, "uname") else "",
                 "vault": self.vault is not None}
+        if self.guard:
+            info["gaming"] = self.guard.last.busy
+            info["paused_reason"] = self.guard.last.reason
         self.cfg = self.api.rpc("nx_ai_worker_hello", p_models=self.ollama.models(), p_info=info) or {}
         return self.cfg
 
@@ -298,10 +325,36 @@ class Worker:
         return len(acks)
 
     # --- Schleife ---
+    def unload_models(self) -> None:
+        """Gibt den Grafikspeicher frei (Ollama keep_alive 0), z. B. wenn ein Spiel startet."""
+        try:
+            for m in (self.ollama.get("/api/ps").get("models") or []):
+                name = m.get("name") or m.get("model")
+                if isinstance(name, str) and MODEL_RE.match(name):
+                    self.ollama.post("/api/generate", {"model": name, "keep_alive": 0})
+                    log(f"Modell {name} entladen (Spiel läuft)")
+        except Exception as e:
+            log(f"Modelle nicht entladen: {e}")
+
+    def guard_allows(self) -> bool:
+        """Gaming-Modus/Ressourcen: False = gerade keine neuen Aufgaben (laufende werden fertig gerechnet)."""
+        if not self.guard:
+            return True
+        with self.lock:
+            own = len(self.running)
+        st = self.guard.check(own_jobs=own)
+        if self.guard.changed:
+            log(f"Pausiert: {st.reason}" if st.busy else "Wieder bereit für Aufgaben")
+            if self.guard.became_game and self.guard.limits().get("unload_on_game", True):
+                self.unload_models()
+        return not st.busy
+
     def claim_once(self) -> bool:
         with self.lock:
             if len(self.running) >= int(self.cfg.get("max_parallel", 1)):
                 return False
+        if not self.guard_allows():
+            return False
         job = self.api.rpc("nx_ai_worker_claim")
         if not job:
             return False

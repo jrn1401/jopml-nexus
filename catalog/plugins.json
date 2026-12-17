@@ -1,0 +1,19 @@
+{
+  "schema": "nexus-plugins/1",
+  "updated": "2026-12-17",
+  "note": "Plugins erweitern Nexus. Jedes Plugin bekommt nur die Rechte, die der Nutzer beim Aktivieren ausdrücklich erteilt – nie automatisch alle Daten. Rechte-Liste: PERMISSIONS in lib/catalog.js.",
+  "plugins": [
+    { "id": "pflichten-fristen", "name": "Event: Pflichten & Fristen", "version": "1.0.0", "status": "beta", "audience": "all",
+      "description": "Erzeugt aus den Eigenschaften eines Events eine Checkliste mit Fristen (GEMA, Genehmigung, Versicherung, Jugendschutz …).",
+      "open": "#/pflichten", "permissions": ["events.read", "tasks.write"], "skills": ["event-management", "website-compliance"] },
+    { "id": "automationen", "name": "Automatisierungen", "version": "1.0.0", "status": "beta", "audience": "all",
+      "description": "Zeitpläne, die dich erinnern oder Aufgaben anlegen.",
+      "open": "#/automationen", "permissions": ["notify", "tasks.write"], "skills": ["automatisierung"] },
+    { "id": "gaming", "name": "Gaming", "version": "1.0.0", "status": "beta", "audience": "all",
+      "description": "Spiele-Liste, Spielzeiten und KI-Netz-Pause beim Spielen.",
+      "open": "#/gaming", "permissions": ["kinetz.worker.own"], "skills": ["gaming"] },
+    { "id": "ki-link", "name": "KI verbinden", "version": "1.0.0", "status": "stabil", "audience": "all",
+      "description": "Claude, ChatGPT oder Gemini per persönlichem Link mit deinem Konto verbinden.",
+      "open": "#/ki-link", "permissions": ["projects.read", "tasks.read"], "skills": ["ki-agenten-mcp"] }
+  ]
+}
