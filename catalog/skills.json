@@ -1,0 +1,971 @@
+{
+  "schema": "nexus-skills/1",
+  "updated": "2026-12-17",
+  "note": "Einzige Quelle für alle Nexus-Skills. tools/catalog/build.py erzeugt daraus skills/<id>/SKILL.md (einheitlich, 13 Abschnitte) und skills/<id>.zip. Handgeschriebene Skills (generated=false) werden nur gezippt.",
+  "skills": [
+    {
+      "id": "jopml-master",
+      "title": "JOPML Master",
+      "area": "Steuerung",
+      "version": "1.0.0",
+      "description": "Immer zuerst bei Arbeit am JOPML-Ökosystem (Nexus, Creator Suite, KI-Netz, Draw Studio, Homelab, Events): wählt die passenden Fach-Skills und hält die Grundregeln ein.",
+      "triggers": [
+        "jopml",
+        "nexus",
+        "ökosystem",
+        "masterprompt",
+        "alles",
+        "gesamt",
+        "bestandsaufnahme"
+      ],
+      "aliases": [
+        "jopml-system",
+        "jopml-orchestrator",
+        "master-skill"
+      ],
+      "implies": [],
+      "purpose": "Ein Einstieg für alles im JOPML-Ökosystem. Der Skill entscheidet, welche Fach-Skills dazukommen, und sorgt dafür, dass bestehende Systeme erhalten bleiben und nichts doppelt gebaut wird.",
+      "when_not": "Reine Kurzfragen ohne Bezug zu JOPML.",
+      "inputs": [
+        "Auftrag in eigenen Worten",
+        "betroffene Repos (jrn1401/jopml-nexus, jrn1401/creator-suite, jrn1401/homelab-kit)",
+        "Projekt-Memory /areas/*"
+      ],
+      "steps": [
+        "Bestand lesen: README, CLAUDE.md, ROADMAP/CHANGELOG, Projekt-Memory, offene PRs.",
+        "Fach-Skills wählen: catalog/skills.json → pickSkills(Auftrag). Bei „Website für Event“ z. B. jopml-entwicklung, design-system, event-management, sicherheit, github-deploy, website-compliance.",
+        "Plan in kleinen Schritten, je Schritt ein Entwurfs-PR mit Tests.",
+        "Status ehrlich melden: geplant · implementiert · getestet · integriert · deployed · produktiv verifiziert."
+      ],
+      "rules": [
+        "Funktionierende Systeme erhalten, nichts parallel nachbauen.",
+        "Alle normalen Funktionen für alle angemeldeten Nutzer, nur Admin-Dinge exklusiv.",
+        "Produktive Migrationen und unumkehrbare Schritte nur mit Freigabe von jrn."
+      ],
+      "security": [
+        "Keine Geheimnisse in Frontend, Logs, Commits.",
+        "Keine Umgehung von Anbieterbedingungen, Kontingenten oder Rate Limits."
+      ],
+      "checks": [
+        "Jeder PR hat Tests, die tatsächlich gelaufen sind.",
+        "CI grün, bevor gemergt wird."
+      ],
+      "output": "Kurzer Bericht mit Ergebnis, Links (PR, Doc, Nexus) und dem, was jrn entscheiden muss.",
+      "limits": "Kein Ersatz für Rechtsberatung, Steuerberatung oder Sicherheitsaudit durch Fachleute."
+    },
+    {
+      "id": "jopml-entwicklung",
+      "title": "Entwicklung (Web, App, Software)",
+      "area": "Entwicklung",
+      "version": "1.0.0",
+      "description": "Bauen, Ändern und Prüfen von Websites, Web-Apps und Programmen im JOPML-Stil: kleine Schritte, Tests, Entwurfs-PRs.",
+      "triggers": [
+        "website",
+        "web-app",
+        "app",
+        "programm",
+        "feature",
+        "bauen",
+        "code",
+        "frontend",
+        "backend",
+        "bug",
+        "fehler beheben",
+        "react",
+        "javascript",
+        "typescript"
+      ],
+      "aliases": [
+        "launch-ready-dev",
+        "web-entwicklung",
+        "app-entwicklung",
+        "vibe-coding"
+      ],
+      "implies": [
+        "testen-debuggen",
+        "sicherheit"
+      ],
+      "purpose": "Verlässlich neue Funktionen bauen oder Fehler beheben, ohne Bestehendes zu brechen.",
+      "when_not": "Reine Design-Fragen ohne Code (dann design-system).",
+      "inputs": [
+        "Ziel der Änderung",
+        "Repo und Branch",
+        "Akzeptanzkriterien"
+      ],
+      "steps": [
+        "Code lesen, bestehende Muster finden (z. B. Nexus: views/*.js, lib/hubs.js, sw.js-Version).",
+        "Bugfix: zuerst einen fehlschlagenden Test schreiben.",
+        "Kleine Änderung, Linter und Tests lokal ausführen.",
+        "Entwurfs-PR mit Testbericht."
+      ],
+      "rules": [
+        "Bestehende Bibliotheken und Muster wiederverwenden.",
+        "Keine neue Abhängigkeit ohne Begründung.",
+        "Nexus: jede Änderung an Dateien im Cache → sw.js-Version erhöhen."
+      ],
+      "security": [
+        "Eingaben validieren.",
+        "Keine API-Schlüssel im Browser-Code."
+      ],
+      "checks": [
+        "eslint / Biome sauber",
+        "node --test bzw. Vitest grün",
+        "Smoke-Test der Seite"
+      ],
+      "output": "Entwurfs-PR mit Beschreibung, Testergebnis und offenen Punkten.",
+      "limits": "Kann echte Geräte (iPad, Windows-PC) im Cloud-Container nicht testen – dann als „Noch nicht verifiziert“ melden."
+    },
+    {
+      "id": "supabase-rls",
+      "title": "Supabase, Datenbank und RLS",
+      "area": "Daten",
+      "version": "1.0.0",
+      "description": "Tabellen, Migrationen, RPCs und Row-Level-Security für Nexus (Supabase) sicher planen, lokal testen und nur mit Freigabe live einspielen.",
+      "triggers": [
+        "supabase",
+        "datenbank",
+        "tabelle",
+        "migration",
+        "rls",
+        "sql",
+        "postgres",
+        "rpc",
+        "edge function",
+        "cron"
+      ],
+      "aliases": [
+        "datenbank",
+        "postgres",
+        "migrationen"
+      ],
+      "implies": [
+        "sicherheit"
+      ],
+      "purpose": "Datenmodell ändern, ohne Daten zu verlieren oder fremde Daten sichtbar zu machen.",
+      "when_not": "Creator-Suite-Datenbank (Drizzle-Migrationen, eigener Ablauf in deren CLAUDE.md).",
+      "inputs": [
+        "Ziel-Tabellen",
+        "Wer darf lesen/schreiben",
+        "bestehende Migrationen in supabase/migrations"
+      ],
+      "steps": [
+        "Bestehende Tabellen und Policies lesen (information_schema, pg_policies).",
+        "Migration mehrfach ausführbar schreiben (if not exists, create or replace).",
+        "RLS an, owner_id = auth.uid(), revoke all von anon/authenticated, nur nötige Rechte zurückgeben.",
+        "Lokal gegen PostgreSQL mit supabase/tests/*_stub.sql testen.",
+        "Live nur nach Freigabekarte, danach live prüfen."
+      ],
+      "rules": [
+        "Destruktive Migrationen nur mit ausdrücklicher Freigabe.",
+        "Supabase vergibt ALL inkl. TRUNCATE – immer gezielt revoke."
+      ],
+      "security": [
+        "security definer nur mit set search_path = ''.",
+        "Nie service_role-Schlüssel im Frontend."
+      ],
+      "checks": [
+        "SQL-Test grün",
+        "get_advisors ohne neue Warnungen"
+      ],
+      "output": "Migration + Test im PR, Live-Status ausdrücklich genannt.",
+      "limits": "Claude im Cloud-Container erreicht *.supabase.co nur über den Supabase-MCP."
+    },
+    {
+      "id": "sicherheit",
+      "title": "Sicherheit und Datenschutz",
+      "area": "Sicherheit",
+      "version": "1.0.0",
+      "description": "Prüft und härtet Änderungen: Geheimnisse, Rechte, offene Ports, Fremdzugriffe, Datenschutz.",
+      "triggers": [
+        "sicherheit",
+        "security",
+        "datenschutz",
+        "dsgvo",
+        "passwort",
+        "token",
+        "schlüssel",
+        "key",
+        "port",
+        "angriff",
+        "ddos",
+        "login"
+      ],
+      "aliases": [
+        "security-review",
+        "datenschutz",
+        "haertung"
+      ],
+      "implies": [],
+      "purpose": "Sicherstellen, dass keine Daten oder Schlüssel nach außen gelangen und niemand mehr Rechte bekommt als nötig.",
+      "when_not": "-",
+      "inputs": [
+        "Diff oder Konzept",
+        "betroffene Dienste und Ports"
+      ],
+      "steps": [
+        "Diff nach Geheimnissen durchsuchen.",
+        "Rechte prüfen: wer sieht welche Daten (RLS, Rollen, Admin).",
+        "Dienste binden an 127.0.0.1, Fernzugriff nur über Tailscale.",
+        "Fremde Rechner (Community-PCs) bekommen nie API-Schlüssel oder fremde Dateien."
+      ],
+      "rules": [
+        "Plugins und Apps bekommen nur ausdrücklich erteilte Rechte.",
+        "Keine automatische Freigabe sensibler Dateien."
+      ],
+      "security": [
+        "Schlüssel nur gehasht speichern, Klartext nur einmal anzeigen.",
+        "Tokens rotieren, wenn sie in Chats standen."
+      ],
+      "checks": [
+        "Kein Treffer für Schlüssel-Muster im Diff",
+        "Ports nur 127.0.0.1"
+      ],
+      "output": "Liste der Befunde nach Schwere mit konkreter Behebung.",
+      "limits": "Ersetzt keinen professionellen Penetrationstest."
+    },
+    {
+      "id": "testen-debuggen",
+      "title": "Testen und Debuggen",
+      "area": "Entwicklung",
+      "version": "1.0.0",
+      "description": "Fehler reproduzieren, Ursache finden, Test schreiben, beheben – und ehrlich berichten, was getestet ist.",
+      "triggers": [
+        "test",
+        "testen",
+        "debug",
+        "fehler",
+        "absturz",
+        "crash",
+        "geht nicht",
+        "kaputt",
+        "ci",
+        "rot"
+      ],
+      "aliases": [
+        "debugging",
+        "qa",
+        "testing"
+      ],
+      "implies": [],
+      "purpose": "Fehler an der Ursache beheben statt Symptome zu verstecken.",
+      "when_not": "-",
+      "inputs": [
+        "Fehlermeldung, Log oder Schritte",
+        "betroffener Commit"
+      ],
+      "steps": [
+        "Reproduzieren (lokal, Test oder Log).",
+        "Eingrenzen: seit wann, welcher Teil.",
+        "Fehlschlagenden Test schreiben, beheben, Test grün.",
+        "Nur die fehlgeschlagenen Tests wiederholen, bis sie grün sind."
+      ],
+      "rules": [
+        "Tests nie löschen oder überspringen, um grün zu werden.",
+        "Umgebungsfehler (z. B. fehlendes Netz im Container) als solche benennen."
+      ],
+      "security": [
+        "Logs vor dem Teilen von Schlüsseln befreien."
+      ],
+      "checks": [
+        "Test schlägt vor dem Fix fehl und danach nicht mehr"
+      ],
+      "output": "Ursache, Fix, Testnachweis.",
+      "limits": "Hardware-Fehler (Display, GPU) nur mit Messwerten vom Gerät."
+    },
+    {
+      "id": "github-deploy",
+      "title": "GitHub, CI und Veröffentlichen",
+      "area": "Betrieb",
+      "version": "1.0.0",
+      "description": "Branches, Entwurfs-PRs, CI-Workflows, GitHub Pages und Edge-Function-Deploys sauber abwickeln.",
+      "triggers": [
+        "github",
+        "pr",
+        "pull request",
+        "merge",
+        "deploy",
+        "veröffentlichen",
+        "pages",
+        "ci",
+        "workflow",
+        "release",
+        "website",
+        "online stellen"
+      ],
+      "aliases": [
+        "deploy",
+        "ci-cd",
+        "release"
+      ],
+      "implies": [],
+      "purpose": "Änderungen nachvollziehbar und rückgängig machbar ausliefern.",
+      "when_not": "-",
+      "inputs": [
+        "Branch",
+        "Ziel (Pages, Edge Function, Release)"
+      ],
+      "steps": [
+        "Branch claude/<thema> bzw. phase-<n>/<thema>.",
+        "Entwurfs-PR mit Vorlage, CI abwarten.",
+        "Merge nur auf Wunsch von jrn; bei sw.js-Konflikt höchste Version +1.",
+        "Edge Functions erst nach Merge deployen und Quelle = main prüfen."
+      ],
+      "rules": [
+        "check.yml nie per Text-Konkatenation zusammenführen.",
+        "Kein Force-Push auf fremde Branches."
+      ],
+      "security": [
+        "Actions per Commit-SHA pinnen.",
+        "Secrets nur in GitHub Secrets."
+      ],
+      "checks": [
+        "CI grün",
+        "Seite nach Deploy erreichbar (Smoke)"
+      ],
+      "output": "PR-Link, CI-Stand, Deploy-Stand.",
+      "limits": "Tags und Releases kann Claude im Container nicht pushen."
+    },
+    {
+      "id": "homelab-infra",
+      "title": "Homelab und Infrastruktur",
+      "area": "Betrieb",
+      "version": "1.0.0",
+      "description": "Server, PCs, Raspberry Pi, Docker-Stacks, Tailscale und Backups im Homelab planen und einrichten.",
+      "triggers": [
+        "homelab",
+        "server",
+        "docker",
+        "tailscale",
+        "raspberry",
+        "pi",
+        "backup",
+        "restic",
+        "vaultwarden",
+        "immich",
+        "selbst hosten",
+        "oracle",
+        "vm"
+      ],
+      "aliases": [
+        "homelab-dienste",
+        "homelab-knoten",
+        "self-hosting"
+      ],
+      "implies": [
+        "sicherheit"
+      ],
+      "purpose": "Dienste dauerhaft, sicher und mit Backup betreiben.",
+      "when_not": "Reine KI-Modellfragen (dann ki-router).",
+      "inputs": [
+        "Gerät und Hardware",
+        "gewünschte Dienste",
+        "Homelab-Kit (jrn1401/homelab-kit)"
+      ],
+      "steps": [
+        "Rolle des Geräts bestimmen (server, ai-node, pc, pi).",
+        "Stack aus dem Homelab-Kit wählen, Ports nur 127.0.0.1.",
+        "Zugang über Tailscale, Backup einrichten und Wiederherstellung testen.",
+        "Gerät als App in Nexus › Apps verbinden."
+      ],
+      "rules": [
+        "Empfohlene Reihenfolge: Vaultwarden → SearXNG → Beszel → Immich/OpenCloud → Gitea → Coolify.",
+        "Dienste mit 80/443 auf eigene Maschine."
+      ],
+      "security": [
+        "Keine Port-Freigaben am Router ohne Entscheidung von jrn."
+      ],
+      "checks": [
+        "docker compose config gültig",
+        "Backup-Restore einmal geprobt"
+      ],
+      "output": "Anleitung + Stack-Dateien + Status je Dienst.",
+      "limits": "Kann Geräte nur über Remote-Sitzung oder Anleitung erreichen."
+    },
+    {
+      "id": "ki-router",
+      "title": "KI-Netz und Modellwahl",
+      "area": "KI",
+      "version": "1.0.0",
+      "description": "Wählt Modell und Weg (Cloud, eigener PC, Oracle, KI-Netz) passend zu Aufgabe, Kosten und Datenschutz.",
+      "triggers": [
+        "ki",
+        "modell",
+        "ollama",
+        "llm",
+        "ki-netz",
+        "gpu",
+        "lokal",
+        "claude",
+        "chatgpt",
+        "gemini",
+        "tokens",
+        "kosten"
+      ],
+      "aliases": [
+        "ki-netz",
+        "model-router",
+        "ai-routing"
+      ],
+      "implies": [],
+      "purpose": "Jede KI-Anfrage landet beim günstigsten passenden Modell, ohne Daten unnötig herauszugeben.",
+      "when_not": "-",
+      "inputs": [
+        "Aufgabe",
+        "Vertraulichkeit",
+        "verfügbare Rechner (nx_ai_workers)"
+      ],
+      "steps": [
+        "Vertraulich → nur eigene PCs oder Oracle-Tresor.",
+        "Klein/schnell → lokales Modell, groß → Cloud mit eigenem Schlüssel.",
+        "Bei Cloud-Limit Fallback auf kinetz:-Modelle.",
+        "Community-PCs nur für Besitzer- oder „Teilen“-Jobs."
+      ],
+      "rules": [
+        "Keine Account-Rotation oder Session-Sharing, um Limits zu umgehen.",
+        "Gaming hat Vorrang: Rechner pausiert, wenn gespielt wird."
+      ],
+      "security": [
+        "API-Schlüssel nie an fremde Rechner geben."
+      ],
+      "checks": [
+        "Job erscheint in nx_ai_jobs mit passendem Worker"
+      ],
+      "output": "Gewählter Weg mit Begründung.",
+      "limits": "Leistung kleiner Modelle (GTX 1060, Oracle 2 OCPU) ist begrenzt."
+    },
+    {
+      "id": "ki-agenten-mcp",
+      "title": "KI-Agenten, MCP und Übergaben",
+      "area": "KI",
+      "version": "1.0.0",
+      "description": "Claude, ChatGPT und Gemini per KI-Link, MCP-Server oder Agenten-Schlüssel an Nexus anbinden und Arbeit sauber übergeben.",
+      "triggers": [
+        "mcp",
+        "agent",
+        "ki-link",
+        "übergabe",
+        "handoff",
+        "claude code",
+        "connector",
+        "nxg_",
+        "nxm_"
+      ],
+      "aliases": [
+        "mcp",
+        "agenten",
+        "claude-handoff"
+      ],
+      "implies": [
+        "sicherheit"
+      ],
+      "purpose": "KIs bekommen genau die Rechte, die sie brauchen, und Arbeit geht bei Kontextende nicht verloren.",
+      "when_not": "-",
+      "inputs": [
+        "Welche KI",
+        "lesen oder schreiben",
+        "Laufzeit des Schlüssels"
+      ],
+      "steps": [
+        "KI-Link (#/ki-link) oder tools/nexus-mcp einrichten.",
+        "Rechte: standardmäßig nur lesen, Schreiben ausdrücklich.",
+        "Übergaben über nx_ai_handoffs (nexus_agent.py handoff put|take|done)."
+      ],
+      "rules": [
+        "Agenten führen nur Manifest-Befehle aus."
+      ],
+      "security": [
+        "Schlüssel max. 90 Tage, widerrufbar."
+      ],
+      "checks": [
+        "Zugriff mit Test-Link geprüft"
+      ],
+      "output": "Eingerichteter Link/Schlüssel, Rechte, Ablaufdatum.",
+      "limits": "ChatGPT braucht Remote-MCP; OAuth ist nicht gebaut."
+    },
+    {
+      "id": "automatisierung",
+      "title": "Automatisierungen und Makros",
+      "area": "Automatisierung",
+      "version": "1.0.0",
+      "description": "Wiederkehrende Abläufe als Nexus-Automatisierung (Auslöser → Aktionen) oder Makro im JOPML-Launcher bauen.",
+      "triggers": [
+        "automatisierung",
+        "automation",
+        "makro",
+        "workflow",
+        "jeden tag",
+        "jede woche",
+        "erinnerung",
+        "zeitplan",
+        "wenn dann",
+        "launcher"
+      ],
+      "aliases": [
+        "makro-launcher",
+        "workflows",
+        "zapier"
+      ],
+      "implies": [
+        "sicherheit"
+      ],
+      "purpose": "Routine abgeben, ohne die Kontrolle zu verlieren.",
+      "when_not": "Einmalige Aufgaben.",
+      "inputs": [
+        "Auslöser (Zeitplan, manuell)",
+        "Aktionen",
+        "Empfänger"
+      ],
+      "steps": [
+        "In Nexus › Erweitern › Automatisierungen anlegen.",
+        "Nur erlaubte Aktionen: Benachrichtigung, Aufgabe anlegen.",
+        "Erst manuell testen, dann Zeitplan aktivieren.",
+        "PC-Makros nur im JOPML-Launcher mit festen Befehlen."
+      ],
+      "rules": [
+        "Keine Shell-Befehle aus KI-Texten.",
+        "Max. 20 Automatisierungen pro Konto, kürzester Takt 15 Minuten."
+      ],
+      "security": [
+        "Automatisierungen laufen nur mit den Rechten ihres Besitzers."
+      ],
+      "checks": [
+        "Probelauf erzeugt den erwarteten Eintrag in nx_automation_runs"
+      ],
+      "output": "Automatisierung mit Zeitplan und letztem Lauf.",
+      "limits": "Keine Webhooks nach außen (noch nicht freigegeben)."
+    },
+    {
+      "id": "creator-suite",
+      "title": "Creator Suite",
+      "area": "Medien",
+      "version": "1.0.0",
+      "description": "Arbeit an der Creator Suite (Engine, Studio, Render-Worker, Video, Audio) nach deren CLAUDE.md.",
+      "triggers": [
+        "creator suite",
+        "engine",
+        "studio",
+        "video",
+        "remotion",
+        "render",
+        "schnitt",
+        "audio",
+        "musik",
+        "motion"
+      ],
+      "aliases": [
+        "creator-suite-nexus",
+        "video-trend-studio",
+        "creator-studio"
+      ],
+      "implies": [
+        "jopml-entwicklung",
+        "testen-debuggen"
+      ],
+      "purpose": "Die Creator Suite stabil weiterentwickeln, ohne ihre Architekturregeln zu brechen.",
+      "when_not": "-",
+      "inputs": [
+        "ROADMAP.md, CHANGELOG.md, CLAUDE.md der Suite"
+      ],
+      "steps": [
+        "CLAUDE.md, ROADMAP, letzte CHANGELOG-Einträge lesen.",
+        "Dauerbetrieb: pnpm serve (Supervisor) statt Watch-Modus.",
+        "Änderungen mit Vitest, pnpm check, ADR bei Architekturfragen (Vorgeschlagen)."
+      ],
+      "rules": [
+        "Remotion einzige Render-Engine, kein Electron/GSAP/openDAW.",
+        "KI ändert Projekte nur über ChangeProposals."
+      ],
+      "security": [
+        "Dienste nur 127.0.0.1, Studio nur über Nexus/Tailscale."
+      ],
+      "checks": [
+        "pnpm check grün"
+      ],
+      "output": "PR im Repo jrn1401/creator-suite mit Statusbegriffen.",
+      "limits": "Windows-Verhalten nur auf JARON-DESKTOP2 prüfbar."
+    },
+    {
+      "id": "drawing-wissensgraph",
+      "title": "Drawing Studio, Ideen-Vault, Wissensgraph",
+      "area": "Wissen",
+      "version": "1.0.0",
+      "description": "Zeichnungen, Mindmaps, Ideen-Vault und Wissensgraph (wie Graphify) lesen, ergänzen und auswerten.",
+      "triggers": [
+        "zeichnung",
+        "mindmap",
+        "drawing",
+        "excalidraw",
+        "vault",
+        "idee",
+        "ideen",
+        "graph",
+        "graphify",
+        "notiz"
+      ],
+      "aliases": [
+        "graphify",
+        "mindmap",
+        "ideen-vault"
+      ],
+      "implies": [],
+      "purpose": "Ideen aus Zeichnungen auffindbar machen und in Arbeit überführen.",
+      "when_not": "-",
+      "inputs": [
+        "Zeichnung in nx_drawings",
+        "Ideen-Eingang"
+      ],
+      "steps": [
+        "Zeichnung lesen (elements[].text, Pfeil-Bindings).",
+        "Neue Ideen nur über die Zeichnung „Ideen-Eingang …“ schreiben.",
+        "Stand in lib/ideas.js pflegen."
+      ],
+      "rules": [
+        "KIs schreiben nie direkt in den Vault."
+      ],
+      "security": [
+        "Fremde Zeichnungen nur mit Freigabe."
+      ],
+      "checks": [
+        "Vault übernimmt die Idee"
+      ],
+      "output": "Ideenliste mit Stand und Link.",
+      "limits": "Handschrift wird nicht erkannt, nur Textelemente."
+    },
+    {
+      "id": "design-system",
+      "title": "Design und Oberflächen",
+      "area": "Design",
+      "version": "1.0.0",
+      "description": "Oberflächen im Nexus-Stil gestalten: dunkles Design, Bernstein-Akzent, klare Sprache, barrierearm.",
+      "triggers": [
+        "design",
+        "layout",
+        "farbe",
+        "oberfläche",
+        "ui",
+        "ux",
+        "logo",
+        "seite schöner",
+        "mobil",
+        "handy",
+        "website",
+        "landingpage"
+      ],
+      "aliases": [
+        "ui-design",
+        "nexus-design"
+      ],
+      "implies": [],
+      "purpose": "Einheitliches, gut lesbares Aussehen auf PC und Handy.",
+      "when_not": "-",
+      "inputs": [
+        "Seite oder Entwurf"
+      ],
+      "steps": [
+        "Bestehende Klassen aus styles.css nutzen (card, list-item, badge, btn).",
+        "Mobil prüfen (Handy-Leiste unten).",
+        "Kontrast und Tastaturbedienung prüfen."
+      ],
+      "rules": [
+        "Keine neue Design-Bibliothek.",
+        "Texte kurz, deutsch, ohne Fachjargon."
+      ],
+      "security": [
+        "-"
+      ],
+      "checks": [
+        "Screenshot Desktop + Handy"
+      ],
+      "output": "Umgesetzte Seite oder Entwurf mit Screenshot.",
+      "limits": "-"
+    },
+    {
+      "id": "nexus-verwaltung",
+      "title": "Nexus verwalten",
+      "area": "Steuerung",
+      "version": "1.0.0",
+      "description": "Module, Reiter, Nutzer, Tarife, Apps, Skills und Plugins im Nexus einrichten und pflegen.",
+      "triggers": [
+        "nexus",
+        "modul",
+        "reiter",
+        "menü",
+        "nutzer",
+        "tarif",
+        "app-center",
+        "skill-center",
+        "plugin",
+        "erweitern"
+      ],
+      "aliases": [
+        "nexus-admin",
+        "app-center",
+        "skill-center",
+        "plugin-center"
+      ],
+      "implies": [
+        "jopml-entwicklung"
+      ],
+      "purpose": "Nexus übersichtlich halten: wenige Module, alles für alle, Admin geschützt.",
+      "when_not": "-",
+      "inputs": [
+        "lib/hubs.js (ADMIN_HUBS, USER_HUBS)",
+        "catalog/*.json"
+      ],
+      "steps": [
+        "Neue Seite = Reiter in einem Modul (ADMIN_HUBS und USER_HUBS).",
+        "Route in app.js (Admin) und views/workspace.js (Nutzer).",
+        "Apps/Skills/Plugins nur über catalog/*.json mit gültigem Manifest."
+      ],
+      "rules": [
+        "Keine neuen Menüpunkte außerhalb der Module."
+      ],
+      "security": [
+        "Plugins nur mit erteilten Rechten."
+      ],
+      "checks": [
+        "tests/catalog.test.mjs grün"
+      ],
+      "output": "PR mit neuer Seite oder neuem Katalogeintrag.",
+      "limits": "-"
+    },
+    {
+      "id": "projekt-doku-sync",
+      "title": "Projekt-Doku und Übertragung ins Nexus",
+      "area": "Wissen",
+      "version": "1.0.0",
+      "description": "Chat-Ergebnisse festhalten: Projekt-Kontext, Artefakte, Docs und Übertragung ins JOPML Nexus.",
+      "triggers": [
+        "doku",
+        "dokumentation",
+        "notiz",
+        "zusammenfassung",
+        "ins nexus",
+        "syncen",
+        "steckbrief",
+        "bericht"
+      ],
+      "aliases": [
+        "projekt-kontext",
+        "doku"
+      ],
+      "implies": [
+        "nexus-sync"
+      ],
+      "purpose": "Nichts geht verloren: jedes Ergebnis ist später im Nexus auffindbar.",
+      "when_not": "Reine Kurzfragen.",
+      "inputs": [
+        "Chat-Ergebnisse",
+        "Projekt-Memory"
+      ],
+      "steps": [
+        "Chat-Nummer und Log in /areas/projekt-kontext.md.",
+        "Dokumente als Claude Doc, Seiten als Artefakt.",
+        "Steckbrief mit nexus-sync (Weg D) ins Nexus, Link nennen."
+      ],
+      "rules": [
+        "Nur echte Angaben, nichts schätzen."
+      ],
+      "security": [
+        "Keine Schlüssel, Kontonummern oder Gesundheitsdaten übertragen."
+      ],
+      "checks": [
+        "Link öffnet das Nexus-Projekt"
+      ],
+      "output": "Nexus-Link + Doc-Link.",
+      "limits": "-"
+    },
+    {
+      "id": "event-management",
+      "title": "Events planen und rechnen",
+      "area": "Event",
+      "version": "1.0.0",
+      "description": "Events (z. B. Raveanation) planen: Kalkulation, Break-even, Tickets, Pflichten und Fristen.",
+      "triggers": [
+        "event",
+        "party",
+        "veranstaltung",
+        "rave",
+        "tickets",
+        "gäste",
+        "break-even",
+        "kalkulation",
+        "location",
+        "gema",
+        "genehmigung"
+      ],
+      "aliases": [
+        "event-rechner",
+        "raveanation",
+        "veranstaltung"
+      ],
+      "implies": [
+        "website-compliance"
+      ],
+      "purpose": "Events wirtschaftlich und rechtlich sauber vorbereiten.",
+      "when_not": "-",
+      "inputs": [
+        "Datum, Gäste, Kosten, Ticketpreise",
+        "Ort, draußen/drinnen, Musik, Alkohol, Jugendliche"
+      ],
+      "steps": [
+        "Kalkulation im Event-Rechner (lib/eventmath.js).",
+        "Pflichten & Fristen (#/pflichten) aus den Eigenschaften erzeugen.",
+        "Fristen als Aufgaben übernehmen."
+      ],
+      "rules": [
+        "Kassensicht: „Stand jetzt“ nur Ticket-Geld.",
+        "Pflichten-Liste ist Orientierung, keine Rechtsberatung."
+      ],
+      "security": [
+        "Gästelisten nur für Berechtigte."
+      ],
+      "checks": [
+        "node --test tests/eventmath.test.mjs, tests/eventduties.test.mjs"
+      ],
+      "output": "Kalkulation + Pflichtenliste mit Fristen.",
+      "limits": "Regeln unterscheiden sich je Bundesland und Gemeinde – beim Ordnungsamt bestätigen lassen."
+    },
+    {
+      "id": "gaming",
+      "title": "Gaming",
+      "area": "Gaming",
+      "version": "1.0.0",
+      "description": "Spiele, Spielzeiten und das Zusammenspiel mit dem KI-Netz (Pause beim Spielen) im Nexus verwalten.",
+      "triggers": [
+        "gaming",
+        "spiel",
+        "spielen",
+        "roblox",
+        "minecraft",
+        "fortnite",
+        "steam",
+        "zocken",
+        "gpu belegt"
+      ],
+      "aliases": [
+        "games",
+        "zocken"
+      ],
+      "implies": [
+        "ki-router"
+      ],
+      "purpose": "Spielen hat Vorrang: KI-Aufgaben stören das Spiel nicht.",
+      "when_not": "-",
+      "inputs": [
+        "Spiele-Liste",
+        "PC mit KI-Netz-Worker"
+      ],
+      "steps": [
+        "Spiele in Nexus › Gaming eintragen.",
+        "Spiele-Liste und Grenzen als ~/.ki-netz/games.txt und limits.json auf den PC.",
+        "Worker pausiert automatisch, solange ein Spiel läuft (agent/gaming_guard.py)."
+      ],
+      "rules": [
+        "Keine Cheats, Bots oder Umgehung von Anti-Cheat.",
+        "Keine Account-Weitergabe."
+      ],
+      "security": [
+        "Worker liest nur Prozessnamen, keine Spielinhalte."
+      ],
+      "checks": [
+        "python3 -m unittest agent/test_gaming_guard.py"
+      ],
+      "output": "Spiele-Liste, Pausen-Status je PC.",
+      "limits": "GPU-Erkennung nur mit nvidia-smi (NVIDIA)."
+    },
+    {
+      "id": "website-compliance",
+      "title": "Website-Recht und Pflichtangaben",
+      "area": "Recht",
+      "version": "1.0.0",
+      "description": "Impressum, Datenschutz, Cookies, AGB, Barrierefreiheit und Event-Pflichtangaben als Checkliste – ohne Rechtsberatung.",
+      "triggers": [
+        "impressum",
+        "datenschutz",
+        "cookie",
+        "agb",
+        "recht",
+        "dsgvo",
+        "barrierefreiheit",
+        "abmahnung",
+        "pflichtangaben"
+      ],
+      "aliases": [
+        "recht",
+        "legal",
+        "compliance"
+      ],
+      "implies": [],
+      "purpose": "Häufige Pflichtfehler auf Websites und bei Events vermeiden.",
+      "when_not": "-",
+      "inputs": [
+        "Website oder Event",
+        "wer ist verantwortlich"
+      ],
+      "steps": [
+        "Nexus › Online & Teilen › Recht & Formulare nutzen.",
+        "Cookie-Banner nur, wenn nicht notwendige Cookies/Tracker laufen.",
+        "Gesetze mit Quelle zitieren (z. B. über einen Gesetzes-Connector)."
+      ],
+      "rules": [
+        "Nie behaupten, etwas sei „rechtssicher“ oder „genehmigt“."
+      ],
+      "security": [
+        "Persönliche Daten im Impressum nur, wo Pflicht."
+      ],
+      "checks": [
+        "Alle Pflichtseiten verlinkt"
+      ],
+      "output": "Checkliste mit Status und Quellen.",
+      "limits": "Keine Rechtsberatung; im Zweifel Anwalt oder Behörde."
+    },
+    {
+      "id": "nexus-sync",
+      "title": "nexus-sync",
+      "area": "Wissen",
+      "version": "1.0.0",
+      "generated": false,
+      "description": "Überträgt Inhalte aus Chats und Claude-Projekten ins JOPML Nexus (Steckbrief).",
+      "triggers": [
+        "ins nexus",
+        "syncen",
+        "steckbrief"
+      ],
+      "aliases": [],
+      "implies": []
+    },
+    {
+      "id": "nexus-board",
+      "title": "nexus-board",
+      "area": "Wissen",
+      "version": "1.0.0",
+      "generated": false,
+      "description": "Erstellt einen Nexus-Steckbrief (Kennzahlen, Diagramme, Listen) zum Einfügen.",
+      "triggers": [
+        "kennzahlen",
+        "diagramm",
+        "board"
+      ],
+      "aliases": [],
+      "implies": []
+    },
+    {
+      "id": "schule-sync",
+      "title": "schule-sync",
+      "area": "Schule",
+      "version": "1.0.0",
+      "generated": false,
+      "description": "Baut aus einem Schulordner eine Lernseite und trägt sie in Nexus › Schule ein.",
+      "triggers": [
+        "schule",
+        "lernseite",
+        "klausur",
+        "fach",
+        "halbjahr"
+      ],
+      "aliases": [],
+      "implies": []
+    }
+  ]
+}

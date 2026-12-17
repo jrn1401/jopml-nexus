@@ -25,6 +25,8 @@ $worker = Join-Path $repo 'agent\ki_worker.py'
 if (-not (Test-Path $worker)) {
   $worker = Join-Path $home_ 'ki_worker.py'
   Invoke-WebRequest -UseBasicParsing -Uri 'https://jrn1401.github.io/jopml-nexus/agent/ki_worker.py' -OutFile $worker
+  # Gaming-Modus: Spiel läuft → keine KI-Aufgaben, Modelle werden entladen (liegt neben dem Worker).
+  Invoke-WebRequest -UseBasicParsing -Uri 'https://jrn1401.github.io/jopml-nexus/agent/gaming_guard.py' -OutFile (Join-Path $home_ 'gaming_guard.py')
 }
 & $py @pyArgs $worker --check
 $action = New-ScheduledTaskAction -Execute ($py -replace 'py.exe$', 'pyw.exe' -replace 'python.exe$', 'pythonw.exe') -Argument (($pyArgs + @('-I', "`"$worker`"")) -join ' ')

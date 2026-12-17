@@ -65,3 +65,21 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: npm test
+  erweitern:
+    # Apps/Skills/Plugins-Katalog, Event-Pflichten, Automatisierungen (SQL) und Gaming-Modus des KI-Netz-Workers
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22 }
+      - name: Skills aus catalog/skills.json aktuell
+        run: python3 tools/catalog/build.py --check
+      - name: Katalog, Skill-Auswahl, Event-Pflichten
+        run: node --test tests/catalog.test.mjs tests/eventduties.test.mjs
+      - name: Gaming-Modus (Worker pausiert beim Spielen)
+        run: pip install --quiet cryptography && python3 -m unittest agent/test_gaming_guard.py
+      - name: SQL-Tests (nx_extensions.sql gegen lokales PostgreSQL)
+        run: |
+          sudo systemctl start postgresql
+          sudo cp -r supabase /tmp/sbx && sudo chown -R postgres /tmp/sbx
+          sudo -u postgres bash /tmp/sbx/tests/run-extensions.sh
